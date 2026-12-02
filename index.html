@@ -18,12 +18,17 @@ a{color:#ffffff}a:hover{color:#bdbdbd}
 .grid-on{background-image:linear-gradient(rgba(255,255,255,0.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.045) 1px,transparent 1px);background-size:48px 48px}
 .mono{font-family:'JetBrains Mono',ui-monospace,monospace}
 .tl-row{display:grid;grid-template-columns:minmax(0,1fr) 72px minmax(0,1fr);align-items:center;position:relative}
-.tl-left .tl-slot{grid-column:1;grid-row:1}
-.tl-left .tl-ghost{grid-column:3;grid-row:1;text-align:left}
-.tl-right .tl-slot{grid-column:3;grid-row:1}
-.tl-right .tl-ghost{grid-column:1;grid-row:1;text-align:right}
-.tl-left .stem{order:2}
-.tl-right .stem{order:-1}
+.tl>section:nth-of-type(odd) .tl-slot{grid-column:1;grid-row:1}
+.tl>section:nth-of-type(odd) .tl-ghost{grid-column:3;grid-row:1;text-align:left}
+.tl>section:nth-of-type(even) .tl-slot{grid-column:3;grid-row:1}
+.tl>section:nth-of-type(even) .tl-ghost{grid-column:1;grid-row:1;text-align:right}
+.tl>section:nth-of-type(odd) .stem{order:2}
+.tl>section:nth-of-type(even) .stem{order:-1}
+.tl{counter-reset:node proj}
+.tl>section{counter-increment:node}
+.tl>section.proj{counter-increment:node proj}
+.ghost-num:empty::before,.idx::before{content:counter(node,decimal-leading-zero)}
+.pidx::before{content:counter(proj,decimal-leading-zero)}
 .tl-node{grid-column:2;grid-row:1;display:flex;justify-content:center}
 .ghost-num{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:160px;line-height:1;color:transparent;-webkit-text-stroke:1px #3a3a3a;letter-spacing:-6px}
 .card{position:relative}
@@ -43,10 +48,15 @@ a{color:#ffffff}a:hover{color:#bdbdbd}
 @media (max-width:860px){
 .tl-spine{left:23px !important}
 .tl-row{grid-template-columns:48px minmax(0,1fr)}
-.tl-left .tl-slot,.tl-right .tl-slot{grid-column:2}
+.tl>section:nth-of-type(odd) .tl-slot,.tl>section:nth-of-type(even) .tl-slot{grid-column:2}
 .tl-node{grid-column:1}
 .tl-ghost{display:none}
-.tl-left .stem{order:-1}
+.tl-cat{justify-content:flex-start !important;padding-left:48px}
+.card{padding:22px !important}
+.pipe{font-size:10px !important;letter-spacing:0 !important}
+.hide-sm{display:none}
+.tl-row .stem{flex-basis:14px !important}
+.tl>section:nth-of-type(odd) .stem{order:-1}
 .hero-name{font-size:56px !important;letter-spacing:-2px !important}
 .proj-grid{grid-template-columns:minmax(0,1fr) !important}
 }
@@ -88,6 +98,13 @@ a{color:#ffffff}a:hover{color:#bdbdbd}
 @media (prefers-reduced-motion:reduce){.cursor{animation:none}}
 .hero header{max-width:1280px;margin:0 auto;padding:88px 24px 72px;text-align:center}
 
+
+.catos-dlg{width:min(1180px,96vw);height:min(920px,94vh);max-width:none;max-height:none;padding:0;border:1px solid #ffffff;background:#000;color:#fff}
+.catos-dlg::backdrop{background:rgba(0,0,0,.88)}
+.catos-dlg iframe{display:block;width:100%;height:calc(100% - 48px);border:0;background:#000}
+.catos-bar{display:flex;justify-content:space-between;align-items:center;height:48px;padding:0 8px 0 16px;border-bottom:1px solid #262626;font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:2px;color:#8a8a8a}
+.catos-bar button{font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:1px;color:#fff;background:#000;border:1px solid #fff;min-height:36px;padding:0 14px;cursor:pointer}
+.catos-bar button:hover{background:#fff;color:#000}
 </style>
 </head>
 <body>
@@ -122,15 +139,17 @@ a{color:#ffffff}a:hover{color:#bdbdbd}
 <main style="position: relative; max-width: 1200px; margin: 0 auto; padding: 0 32px 0; box-sizing: border-box">
 <div class="tl-spine" aria-hidden="true" style="position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background-color: #3a3a3a"></div>
 
-<div style="display: flex; flex-direction: column; gap: 96px">
+<!-- TIMELINE: each <section> alternates sides on its own. Project cards use class="tl-row proj".
+     All numbers (the outlined 01, 02… and PROJECT_01, PROJECT_02…) come from CSS counters,
+     so sections can be added, removed or reordered without renumbering anything. -->
+<div class="tl" style="display: flex; flex-direction: column; gap: 96px">
 
-<!-- 01 INTRO (left) -->
-<section id="intro" class="tl-row tl-left">
+<section id="intro" class="tl-row">
 <div class="tl-slot" style="display: flex; align-items: center">
 <div class="card" style="flex: 1 1 auto; min-width: 0; border: 1px solid #2a2a2a; background-color: #0a0a0a; padding: 32px">
 <span class="corner c-tl"></span><span class="corner c-tr"></span><span class="corner c-bl"></span><span class="corner c-br"></span>
 <div class="mono" style="display: flex; justify-content: space-between; font-size: 12px; letter-spacing: 2px; color: #8a8a8a; padding-bottom: 16px; border-bottom: 1px solid #222222">
-<span>// INTRO.LOG</span><span>01</span>
+<span>// INTRO.LOG</span><span class="idx"></span>
 </div>
 <h2 style="margin: 24px 0 0; font-size: 32px; line-height: 1.15; font-weight: 700">Software development solutions.</h2>
 <p style="margin: 16px 0 0; font-size: 17px; line-height: 1.6; color: #cfcfcf">I'm Nicholas — a student developer working across front-end design, web application security and structured data. I'm in my final semester of Web Development &amp; Internet Applications at Algonquin College, building on a background in criminology and law. Based in the National Capital Region, I'm looking for IT and developer roles. Below are my projects and how I work.</p>
@@ -143,15 +162,14 @@ a{color:#ffffff}a:hover{color:#bdbdbd}
 </div>
 <div class="tl-node"><div aria-hidden="true" style="width: 14px; height: 14px; transform: rotate(45deg); border: 1px solid #ffffff; background-color: #ffffff"></div></div>
 <div class="tl-ghost" style="padding: 0 24px">
-<div class="ghost-num">01</div>
+<div class="ghost-num"></div>
 <div class="mono" style="margin-top: 8px; font-size: 13px; letter-spacing: 3px; color: #8a8a8a">WHO_I_AM</div>
 </div>
 </section>
 
-<!-- 02 BACKGROUND (right) -->
-<section id="background" class="tl-row tl-right">
+<section id="background" class="tl-row">
 <div class="tl-ghost" style="padding: 0 24px">
-<div class="ghost-num">02</div>
+<div class="ghost-num"></div>
 <div class="mono" style="margin-top: 8px; font-size: 13px; letter-spacing: 3px; color: #8a8a8a">HISTORY</div>
 </div>
 <div class="tl-node"><div aria-hidden="true" style="width: 14px; height: 14px; transform: rotate(45deg); border: 1px solid #ffffff; background-color: #000000"></div></div>
@@ -160,7 +178,7 @@ a{color:#ffffff}a:hover{color:#bdbdbd}
 <div class="card" style="flex: 1 1 auto; min-width: 0; border: 1px solid #2a2a2a; background-color: #0a0a0a; padding: 32px">
 <span class="corner c-tl"></span><span class="corner c-tr"></span><span class="corner c-bl"></span><span class="corner c-br"></span>
 <div class="mono" style="display: flex; justify-content: space-between; font-size: 12px; letter-spacing: 2px; color: #8a8a8a; padding-bottom: 16px; border-bottom: 1px solid #222222">
-<span>// BACKGROUND.LOG</span><span>02</span>
+<span>// BACKGROUND.LOG</span><span class="idx"></span>
 </div>
 <h2 style="margin: 24px 0 0; font-size: 28px; line-height: 1.2; font-weight: 700">Education &amp; Experience</h2>
 <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; margin-top: 22px; background-color: #262626; border: 1px solid #262626">
@@ -178,13 +196,11 @@ a{color:#ffffff}a:hover{color:#bdbdbd}
 <p class="mono" style="margin: 18px 0 0; font-size: 12px; letter-spacing: 1px; color: #8a8a8a">&gt; Full education and work history in my <a href="#">résumé</a>.</p>
 </div>
 </div>
-</div>
 </section>
 
-<!-- 03 SKILLS (left) -->
-<section id="skills" class="tl-row tl-left">
+<section id="skills" class="tl-row">
 <div class="tl-ghost" style="padding: 0 24px">
-<div class="ghost-num">03</div>
+<div class="ghost-num"></div>
 <div class="mono" style="margin-top: 8px; font-size: 13px; letter-spacing: 3px; color: #8a8a8a">STACK_LOADED</div>
 </div>
 <div class="tl-node"><div aria-hidden="true" style="width: 14px; height: 14px; transform: rotate(45deg); border: 1px solid #ffffff; background-color: #000000"></div></div>
@@ -193,7 +209,7 @@ a{color:#ffffff}a:hover{color:#bdbdbd}
 <div class="card" style="flex: 1 1 auto; min-width: 0; border: 1px solid #2a2a2a; background-color: #0a0a0a; padding: 32px">
 <span class="corner c-tl"></span><span class="corner c-tr"></span><span class="corner c-bl"></span><span class="corner c-br"></span>
 <div class="mono" style="display: flex; justify-content: space-between; font-size: 12px; letter-spacing: 2px; color: #8a8a8a; padding-bottom: 16px; border-bottom: 1px solid #222222">
-<span>// SKILLS.SYS</span><span>03</span>
+<span>// SKILLS.SYS</span><span class="idx"></span>
 </div>
 <div class="mono" style="display: flex; gap: 18px; flex-wrap: wrap; margin-top: 16px; font-size: 11px; letter-spacing: 1px; color: #8a8a8a">
 <span style="display: inline-flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 14px; height: 10px; border: 1px solid #8a8a8a; display: inline-block"></span>WORKING KNOWLEDGE</span>
@@ -205,12 +221,8 @@ a{color:#ffffff}a:hover{color:#bdbdbd}
 <div style="display: flex; flex-wrap: wrap; gap: 8px"><span class="chip">HTML</span><span class="chip">CSS</span><span class="chip">JavaScript</span><span class="chip">Responsive design</span><span class="chip">Accessibility (WCAG)</span></div>
 </div>
 <div>
-<div class="mono" style="font-size: 12px; letter-spacing: 2px; color: #8a8a8a; margin-bottom: 10px">BACK-END</div>
-<div style="display: flex; flex-wrap: wrap; gap: 8px"><span class="chip">PHP</span><span class="chip">Laravel</span><span class="chip">Python</span><span class="chip chip-lite">Flask</span><span class="chip chip-lite">C#</span><span class="chip chip-lite">Java</span></div>
-</div>
-<div>
-<div class="mono" style="font-size: 12px; letter-spacing: 2px; color: #8a8a8a; margin-bottom: 10px">DATA</div>
-<div style="display: flex; flex-wrap: wrap; gap: 8px"><span class="chip">SQL</span><span class="chip">XML</span><span class="chip">JSON</span></div>
+<div class="mono" style="font-size: 12px; letter-spacing: 2px; color: #8a8a8a; margin-bottom: 10px">BACK-END &amp; DATA</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><span class="chip">PHP</span><span class="chip">Laravel</span><span class="chip">Python</span><span class="chip">SQL</span><span class="chip">XML</span><span class="chip">JSON</span><span class="chip chip-lite">Flask</span><span class="chip chip-lite">C#</span><span class="chip chip-lite">Java</span></div>
 </div>
 <div>
 <div class="mono" style="font-size: 12px; letter-spacing: 2px; color: #8a8a8a; margin-bottom: 10px">OPERATING SYSTEMS &amp; NETWORKING</div>
@@ -229,13 +241,19 @@ a{color:#ffffff}a:hover{color:#bdbdbd}
 </div>
 </section>
 
-<!-- 04 PROJECT 1 (right) -->
-<section id="projects" class="tl-row tl-right">
+<!-- CATEGORY: PROFESSIONAL -->
+<div class="tl-cat" id="projects" style="position: relative; display: flex; justify-content: center; margin: 64px 0">
+<div style="background-color: #000000; border: 1px solid #ffffff; padding: 14px 24px; text-align: center; max-width: 90%">
+<div class="mono" style="font-size: 13px; letter-spacing: 4px; font-weight: 500; color: #ffffff">PROFESSIONAL</div>
+</div>
+</div>
+
+<section class="tl-row proj">
 <div class="tl-slot" style="display: flex; align-items: center">
 <article class="card" style="flex: 1 1 auto; min-width: 0; border: 1px solid #2a2a2a; background-color: #0a0a0a; padding: 32px">
 <span class="corner c-tl"></span><span class="corner c-tr"></span><span class="corner c-bl"></span><span class="corner c-br"></span>
 <div class="mono" style="display: flex; justify-content: space-between; font-size: 12px; letter-spacing: 2px; color: #8a8a8a; padding-bottom: 16px; border-bottom: 1px solid #222222">
-<span>// PROJECT_01</span><span>04</span>
+<span>// PROJECT_<span class="pidx"></span></span><span class="idx"></span>
 </div>
 <div class="hatch" style="margin-top: 24px; height: 220px; border: 1px solid #262626; display: flex; align-items: center; justify-content: center">
 <span class="mono" style="font-size: 12px; letter-spacing: 2px; color: #8a8a8a">[SCREENSHOT — HOMEPAGE + SEARCH]</span>
@@ -245,12 +263,12 @@ a{color:#ffffff}a:hover{color:#bdbdbd}
 <p style="margin: 12px 0 0; font-size: 16px; line-height: 1.6; color: #cfcfcf">A bilingual, multi-module training site I built from scratch in plain HTML, CSS and JavaScript. Due to departmental constraints, it has no frameworks, no libraries, no server and no database. It opens with a double-click, yet behaves like a full web app.</p>
 
 <div style="margin-top: 22px; border: 1px solid #333333; background-color: #000000">
-<div class="mono" style="display: flex; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid #262626; font-size: 11px; letter-spacing: 2px; color: #8a8a8a"><span>// SEARCH.ENGINE</span><span>BUILT IN-BROWSER</span></div>
+<div class="mono" style="display: flex; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid #262626; font-size: 11px; letter-spacing: 2px; color: #8a8a8a"><span>// SEARCH.ENGINE</span><span class="hide-sm">BUILT IN-BROWSER</span></div>
 <div class="mono" style="padding: 14px; font-size: 13px; line-height: 1.7; color: #e6e6e6">
 <div><span style="color: #8a8a8a">query&gt;</span> "leson plan"</div>
 <div><span style="color: #8a8a8a">match&gt;</span> <span style="background-color: #ffffff; color: #000000; padding: 0 4px">lesson</span> <span style="color: #8a8a8a">· edit distance 1 · ranked by weight</span></div>
 </div>
-<div class="mono" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid #262626; font-size: 11px; letter-spacing: 1px; color: #bdbdbd; text-align: center">
+<div class="mono pipe" style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 1px solid #262626; font-size: 11px; letter-spacing: 1px; color: #bdbdbd; text-align: center">
 <div style="padding: 10px 4px; border-right: 1px solid #262626">INDEX</div>
 <div style="padding: 10px 4px; border-right: 1px solid #262626">TOKENIZE</div>
 <div style="padding: 10px 4px; border-right: 1px solid #262626">SCORE</div>
@@ -286,15 +304,14 @@ a{color:#ffffff}a:hover{color:#bdbdbd}
 </div>
 <div class="tl-node"><div aria-hidden="true" style="width: 14px; height: 14px; transform: rotate(45deg); border: 1px solid #ffffff; background-color: #000000"></div></div>
 <div class="tl-ghost" style="padding: 0 24px">
-<div class="ghost-num">04</div>
+<div class="ghost-num"></div>
 <div class="mono" style="margin-top: 8px; font-size: 13px; letter-spacing: 3px; color: #8a8a8a">BUILD_LOG</div>
 </div>
 </section>
 
-<!-- 05 PROJECT 2 (left) -->
-<section class="tl-row tl-left">
+<section class="tl-row proj">
 <div class="tl-ghost" style="padding: 0 24px">
-<div class="ghost-num">05</div>
+<div class="ghost-num"></div>
 <div class="mono" style="margin-top: 8px; font-size: 13px; letter-spacing: 3px; color: #8a8a8a">BUILD_LOG</div>
 </div>
 <div class="tl-node"><div aria-hidden="true" style="width: 14px; height: 14px; transform: rotate(45deg); border: 1px solid #ffffff; background-color: #000000"></div></div>
@@ -303,7 +320,7 @@ a{color:#ffffff}a:hover{color:#bdbdbd}
 <article class="card" style="flex: 1 1 auto; min-width: 0; border: 1px solid #2a2a2a; background-color: #0a0a0a; padding: 32px">
 <span class="corner c-tl"></span><span class="corner c-tr"></span><span class="corner c-bl"></span><span class="corner c-br"></span>
 <div class="mono" style="display: flex; justify-content: space-between; font-size: 12px; letter-spacing: 2px; color: #8a8a8a; padding-bottom: 16px; border-bottom: 1px solid #222222">
-<span>// PROJECT_02</span><span>05</span>
+<span>// PROJECT_<span class="pidx"></span></span><span class="idx"></span>
 </div>
 <div class="hatch" style="margin-top: 24px; height: 220px; border: 1px solid #262626; display: flex; align-items: center; justify-content: center">
 <span class="mono" style="font-size: 12px; letter-spacing: 2px; color: #8a8a8a">[SCREENSHOT — EDITOR VIEW]</span>
@@ -327,6 +344,133 @@ a{color:#ffffff}a:hover{color:#bdbdbd}
 <a href="#" class="btn btn-ghost">Demo video</a>
 </div>
 </article>
+</div>
+</section>
+
+<!-- CATEGORY: CREATIVE -->
+<div class="tl-cat" style="position: relative; display: flex; justify-content: center; margin: 64px 0">
+<div style="background-color: #000000; border: 1px solid #ffffff; padding: 14px 24px; text-align: center; max-width: 90%">
+<div class="mono" style="font-size: 13px; letter-spacing: 4px; font-weight: 500; color: #ffffff">CREATIVE</div>
+</div>
+</div>
+
+<section class="tl-row proj">
+<div class="tl-slot" style="display: flex; align-items: center">
+<div class="stem" aria-hidden="true" style="flex: 0 0 36px; height: 1px; background-color: #ffffff"></div>
+<article class="card" style="flex: 1 1 auto; min-width: 0; border: 1px solid #2a2a2a; background-color: #0a0a0a; padding: 32px">
+<span class="corner c-tl"></span><span class="corner c-tr"></span><span class="corner c-bl"></span><span class="corner c-br"></span>
+<div class="mono" style="display: flex; justify-content: space-between; font-size: 12px; letter-spacing: 2px; color: #8a8a8a; padding-bottom: 16px; border-bottom: 1px solid #222222">
+<span>// PROJECT_<span class="pidx"></span></span><span class="idx"></span>
+</div>
+<pre class="mono" aria-hidden="true" style="margin: 24px 0 0; padding: 18px 16px; border: 1px solid #262626; background-color: #000000; color: #ffffff; font-size: 12px; line-height: 1.25; overflow: hidden; text-align: center">┌──────────────────────────────┐
+│  /|_/|                       │
+│ ( 'w' )   C A T - O S  2000  │
+│ /  ^  \   > _█               │
+└──────────────────────────────┘</pre>
+<div class="mono" style="margin-top: 24px; font-size: 12px; letter-spacing: 2px; color: #8a8a8a">CREATIVE CODING · INTERACTIVE</div>
+<h3 style="margin: 8px 0 0; font-size: 28px; line-height: 1.2; font-weight: 700">CAT-OS</h3>
+<p style="margin: 12px 0 0; font-size: 16px; line-height: 1.6; color: #cfcfcf">A fictional Y2K operating system made entirely of text. It boots from a BIOS screen into a desktop full of apps to explore, and hides a few secrets, including one you really shouldn't download.</p>
+<ul style="margin: 18px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.5; color: #cfcfcf">
+<li style="display: flex; gap: 10px"><span class="mono" style="color: #8a8a8a">&gt;</span><span>A real 2D wave simulation with layered, refracted light that reacts to the cursor.</span></li>
+<li style="display: flex; gap: 10px"><span class="mono" style="color: #8a8a8a">&gt;</span><span>A working terminal with hidden commands, a chat room where everything is "meow", and drag-and-drop between apps.</span></li>
+<li style="display: flex; gap: 10px"><span class="mono" style="color: #8a8a8a">&gt;</span><span>A custom layered text renderer: a warping background, a perfectly still foreground and CRT phosphor trails.</span></li>
+<li style="display: flex; gap: 10px"><span class="mono" style="color: #8a8a8a">&gt;</span><span>A photosensitivity option that switches off every flash and shake.</span></li>
+</ul>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; margin-top: 22px; background-color: #262626; border: 1px solid #262626">
+<div style="background-color: #0a0a0a; padding: 14px 16px"><div style="font-size: 26px; font-weight: 700">0</div><div class="mono" style="font-size: 11px; letter-spacing: 1px; color: #8a8a8a; margin-top: 4px">DEPENDENCIES</div></div>
+<div style="background-color: #0a0a0a; padding: 14px 16px"><div style="font-size: 26px; font-weight: 700">6</div><div class="mono" style="font-size: 11px; letter-spacing: 1px; color: #8a8a8a; margin-top: 4px">APPS</div></div>
+<div style="background-color: #0a0a0a; padding: 14px 16px"><div style="font-size: 26px; font-weight: 700">1</div><div class="mono" style="font-size: 11px; letter-spacing: 1px; color: #8a8a8a; margin-top: 4px">CANVAS</div></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px"><span class="chip">Canvas API</span><span class="chip">Vanilla JavaScript</span><span class="chip">Simulation</span><span class="chip">Interaction design</span><span class="chip">Accessibility</span></div>
+<div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px">
+<button type="button" class="btn btn-solid" data-catos-open>⏻ Demo</button>
+<a href="catos.html" target="_blank" rel="noopener" class="btn btn-ghost">Open full page ↗</a>
+</div>
+</article>
+</div>
+<div class="tl-node"><div aria-hidden="true" style="width: 14px; height: 14px; transform: rotate(45deg); border: 1px solid #ffffff; background-color: #000000"></div></div>
+<div class="tl-ghost" style="padding: 0 24px">
+<div class="ghost-num"></div>
+<div class="mono" style="margin-top: 8px; font-size: 13px; letter-spacing: 3px; color: #8a8a8a">BOOT_SEQ</div>
+</div>
+</section>
+
+<section class="tl-row proj">
+<div class="tl-ghost" style="padding: 0 24px">
+<div class="ghost-num"></div>
+<div class="mono" style="margin-top: 8px; font-size: 13px; letter-spacing: 3px; color: #8a8a8a">EXPERIMENT</div>
+</div>
+<div class="tl-node"><div aria-hidden="true" style="width: 14px; height: 14px; transform: rotate(45deg); border: 1px solid #ffffff; background-color: #000000"></div></div>
+<div class="tl-slot" style="display: flex; align-items: center">
+<div class="stem" aria-hidden="true" style="flex: 0 0 36px; height: 1px; background-color: #ffffff"></div>
+<article class="card" style="flex: 1 1 auto; min-width: 0; border: 1px solid #2a2a2a; background-color: #0a0a0a; padding: 32px">
+<span class="corner c-tl"></span><span class="corner c-tr"></span><span class="corner c-bl"></span><span class="corner c-br"></span>
+<div class="mono" style="display: flex; justify-content: space-between; font-size: 12px; letter-spacing: 2px; color: #8a8a8a; padding-bottom: 16px; border-bottom: 1px solid #222222">
+<span>// PROJECT_<span class="pidx"></span></span><span class="idx"></span>
+</div>
+<pre class="mono" aria-hidden="true" style="margin: 24px 0 0; padding: 22px 16px; border: 1px solid #262626; background-color: #000000; color: #ffffff; font-size: 11px; line-height: 1.15; text-align: center; overflow: hidden">##   ##   ######
+###  ##   ##   ##
+#### ##   ######
+## ####   ##   ##
+##   ##   ######</pre>
+<div class="mono" style="margin-top: 24px; font-size: 12px; letter-spacing: 2px; color: #8a8a8a">CREATIVE CODING · THIS SITE</div>
+<h3 style="margin: 8px 0 0; font-size: 28px; line-height: 1.2; font-weight: 700">ASCII Identity Header</h3>
+<p style="margin: 12px 0 0; font-size: 16px; line-height: 1.6; color: #cfcfcf">The animated header at the top of this page. My name is rendered as live ASCII art, revealed by a one-time "decryption" intro with terminal windows, set against two layers of digital rain, with a subtle 3D tilt and extruded depth. It reacts to the cursor and respects reduced-motion settings.</p>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; margin-top: 22px; background-color: #262626; border: 1px solid #262626">
+<div style="background-color: #0a0a0a; padding: 14px 16px"><div style="font-size: 26px; font-weight: 700">0</div><div class="mono" style="font-size: 11px; letter-spacing: 1px; color: #8a8a8a; margin-top: 4px">DEPENDENCIES</div></div>
+<div style="background-color: #0a0a0a; padding: 14px 16px"><div style="font-size: 26px; font-weight: 700">~400</div><div class="mono" style="font-size: 11px; letter-spacing: 1px; color: #8a8a8a; margin-top: 4px">LINES OF JS</div></div>
+<div style="background-color: #0a0a0a; padding: 14px 16px"><div style="font-size: 26px; font-weight: 700">2</div><div class="mono" style="font-size: 11px; letter-spacing: 1px; color: #8a8a8a; margin-top: 4px">CANVAS LAYERS</div></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px"><span class="chip">Canvas API</span><span class="chip">Vanilla JavaScript</span><span class="chip">CSS 3D</span><span class="chip">Animation</span><span class="chip">Accessibility</span></div>
+<div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px">
+<a href="#top" class="btn btn-solid">See it live ↑</a>
+</div>
+</article>
+</div>
+</section>
+
+<!-- CATEGORY: ACADEMIC -->
+<div class="tl-cat" style="position: relative; display: flex; justify-content: center; margin: 64px 0">
+<div style="background-color: #000000; border: 1px solid #ffffff; padding: 14px 24px; text-align: center; max-width: 90%">
+<div class="mono" style="font-size: 13px; letter-spacing: 4px; font-weight: 500; color: #ffffff">ACADEMIC</div>
+</div>
+</div>
+
+<section class="tl-row proj">
+<div class="tl-slot" style="display: flex; align-items: center">
+<article class="card" style="flex: 1 1 auto; min-width: 0; border: 1px solid #2a2a2a; background-color: #0a0a0a; padding: 32px">
+<span class="corner c-tl"></span><span class="corner c-tr"></span><span class="corner c-bl"></span><span class="corner c-br"></span>
+<div class="mono" style="display: flex; justify-content: space-between; font-size: 12px; letter-spacing: 2px; color: #8a8a8a; padding-bottom: 16px; border-bottom: 1px solid #222222">
+<span>// PROJECT_<span class="pidx"></span></span><span class="idx"></span>
+</div>
+<div class="hatch" style="margin-top: 24px; height: 220px; border: 1px solid #262626; display: flex; align-items: center; justify-content: center">
+<span class="mono" style="font-size: 12px; letter-spacing: 2px; color: #8a8a8a">[SCREENSHOT — FORUM FEED]</span>
+</div>
+<div class="mono" style="margin-top: 24px; font-size: 12px; letter-spacing: 2px; color: #8a8a8a">ALGONQUIN COLLEGE · SOLO PROJECT</div>
+<h3 style="margin: 8px 0 0; font-size: 28px; line-height: 1.2; font-weight: 700">Idea Sharing Forum</h3>
+<p style="margin: 12px 0 0; font-size: 16px; line-height: 1.6; color: #cfcfcf">A full-stack forum where members post ideas, discuss them in the comments and push the best ones up with votes, while guests can browse freely. Built solo in Laravel and Livewire, using AI-assisted development throughout.</p>
+<ul style="margin: 18px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.5; color: #cfcfcf">
+<li style="display: flex; gap: 10px"><span class="mono" style="color: #8a8a8a">&gt;</span><span>Ownership rules enforced on the server: people can only edit or delete their own ideas, and can't upvote their own posts.</span></li>
+<li style="display: flex; gap: 10px"><span class="mono" style="color: #8a8a8a">&gt;</span><span>One vote per person, guaranteed by a unique database constraint, with votes that toggle on and off.</span></li>
+<li style="display: flex; gap: 10px"><span class="mono" style="color: #8a8a8a">&gt;</span><span>Ideas, authors, comments and votes load in a few eager-loaded queries instead of one query per post.</span></li>
+<li style="display: flex; gap: 10px"><span class="mono" style="color: #8a8a8a">&gt;</span><span>Sign-in, password reset, email verification and two-factor authentication through Laravel Fortify.</span></li>
+</ul>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; margin-top: 22px; background-color: #262626; border: 1px solid #262626">
+<div style="background-color: #0a0a0a; padding: 14px 16px"><div style="font-size: 26px; font-weight: 700">37</div><div class="mono" style="font-size: 11px; letter-spacing: 1px; color: #8a8a8a; margin-top: 4px">AUTOMATED TESTS</div></div>
+<div style="background-color: #0a0a0a; padding: 14px 16px"><div style="font-size: 26px; font-weight: 700">4</div><div class="mono" style="font-size: 11px; letter-spacing: 1px; color: #8a8a8a; margin-top: 4px">RELATIONAL TABLES</div></div>
+<div style="background-color: #0a0a0a; padding: 14px 16px"><div style="font-size: 26px; font-weight: 700">2FA</div><div class="mono" style="font-size: 11px; letter-spacing: 1px; color: #8a8a8a; margin-top: 4px">SECURE ACCOUNTS</div></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px"><span class="chip">PHP</span><span class="chip">Laravel</span><span class="chip">Livewire</span><span class="chip">SQL</span><span class="chip">Pest testing</span><span class="chip">AI-assisted development</span></div>
+<div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px">
+<a href="#" class="btn btn-solid">Case study →</a>
+</div>
+</article>
+<div class="stem" aria-hidden="true" style="flex: 0 0 36px; height: 1px; background-color: #ffffff"></div>
+</div>
+<div class="tl-node"><div aria-hidden="true" style="width: 14px; height: 14px; transform: rotate(45deg); border: 1px solid #ffffff; background-color: #000000"></div></div>
+<div class="tl-ghost" style="padding: 0 24px">
+<div class="ghost-num"></div>
+<div class="mono" style="margin-top: 8px; font-size: 13px; letter-spacing: 3px; color: #8a8a8a">COURSEWORK</div>
 </div>
 </section>
 
@@ -763,6 +907,25 @@ a{color:#ffffff}a:hover{color:#bdbdbd}
       .catch(() => {}).then(start);
   } else start();
   if (reduce.addEventListener) reduce.addEventListener('change', layout);
+}
+</script>
+<dialog class="catos-dlg" id="catos-dlg" aria-label="CAT-OS demo">
+<div class="catos-bar"><span>// CAT-OS 2000 · DEMO</span><button type="button" id="catos-close">CLOSE ×</button></div>
+<iframe id="catos-frame" title="CAT-OS demo" allow="fullscreen"></iframe>
+</dialog>
+<script>
+{
+  const dlg = document.getElementById('catos-dlg'), frame = document.getElementById('catos-frame');
+  const open = () => {
+    frame.src = 'catos.html#catos';
+    dlg.showModal();
+    frame.addEventListener('load', () => frame.focus(), { once: true });
+  };
+  const close = () => { dlg.close(); };
+  document.querySelectorAll('[data-catos-open]').forEach((b) => b.addEventListener('click', open));
+  document.getElementById('catos-close').addEventListener('click', close);
+  dlg.addEventListener('close', () => { frame.src = 'about:blank'; });
+  dlg.addEventListener('click', (e) => { if (e.target === dlg) close(); });
 }
 </script>
 </body>

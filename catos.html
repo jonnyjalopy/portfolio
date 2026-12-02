@@ -1,0 +1,1378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAT-OS — Creative Coding Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@700&text=%E3%82%A3%E3%82%A4%E3%82%AA%E3%82%B0%E3%82%B3%E3%82%B5%E3%82%B7%E3%82%B9%E3%82%BF%E3%83%83%E3%83%86%E3%83%87%E3%83%88%E3%83%8B%E3%83%8D%E3%83%90%E3%83%9A%E3%83%A0%E3%83%A1%E3%83%A3%E3%83%A9%E3%83%AC%E3%83%B3%E3%83%BB%E3%83%BC&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:#000;color:#fff;font-family:'Space Grotesk',system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 16px;overflow-x:clip;
+  background-image:radial-gradient(ellipse at 50% 40%,#16181c 0%,#000 70%)}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.monitor{width:min(1100px,100%,calc((100vh - 150px) * 4 / 3 + 44px));padding:22px 22px 44px;border-radius:30px;position:relative;
+  background:linear-gradient(160deg,#eef1f5 0%,#c3c8cf 38%,#9aa1ab 70%,#d5d9df 100%);
+  box-shadow:0 30px 80px rgba(0,0,0,.7),inset 0 2px 0 rgba(255,255,255,.8),inset 0 -3px 8px rgba(0,0,0,.25)}
+.screen{position:relative;aspect-ratio:4/3;border-radius:20px;overflow:hidden;background:#050505;cursor:crosshair;touch-action:none;
+  box-shadow:inset 0 0 0 3px #555b63,inset 0 0 40px rgba(0,0,0,.9)}
+@media (max-width:640px){.screen{aspect-ratio:3/4}.monitor{width:min(100%,calc((100vh - 150px) * 3 / 4 + 28px));padding:14px 14px 38px;border-radius:22px}}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;filter:drop-shadow(0 0 3px rgba(255,255,255,.4)) contrast(1.05)}
+.screen.on #cv{animation:crt .8s cubic-bezier(.2,.8,.2,1) both}
+@keyframes crt{0%{transform:scale(1,.004);filter:brightness(6)}45%{transform:scale(1,.004);filter:brightness(4)}70%{transform:scale(1,1.02);filter:brightness(1.6)}100%{transform:none;filter:drop-shadow(0 0 3px rgba(255,255,255,.4)) contrast(1.05)}}
+.screen::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+  background:radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.07),transparent 45%)}
+.screen::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.28) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 50%,transparent 58%,rgba(0,0,0,.6) 100%)}
+.badge{position:absolute;left:30px;bottom:13px;font-size:12px;letter-spacing:3px;font-weight:700;color:#5c636d;text-shadow:0 1px 0 rgba(255,255,255,.7)}
+.led{position:absolute;right:34px;bottom:16px;width:10px;height:10px;border-radius:50%;background:#fff;box-shadow:0 0 8px #fff,0 0 2px #fff}
+.controls{margin-top:22px;display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:center}
+button{font-family:'JetBrains Mono',monospace;font-size:13px;letter-spacing:1px;color:#fff;background:#000;border:1px solid #fff;min-height:44px;padding:0 18px;cursor:pointer}
+button:hover{background:#fff;color:#000}
+button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.hint{font-size:12px;letter-spacing:2px;color:#9a9a9a}
+.screen.flip #cv{transform:rotate(180deg);transition:transform .6s ease}
+.screen #cv{transition:transform .6s ease}
+.screen.quake{animation:quake .09s steps(2) infinite}
+@keyframes quake{0%{transform:translate(-7px,4px) rotate(-.3deg)}50%{transform:translate(6px,-5px) rotate(.3deg)}100%{transform:translate(-3px,-2px)}}
+.gate{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;background:#050505;font-family:'JetBrains Mono',monospace;color:#cfcfcf}
+.gate[hidden]{display:none}
+.power{width:96px;height:96px;border-radius:50%;font-size:40px;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 0 18px rgba(255,255,255,.25)}
+.gate h2{margin:0;font-size:15px;letter-spacing:3px;color:#fff;font-weight:700}
+.gate p{margin:0;max-width:52ch;font-size:13px;line-height:1.6}
+.gate .row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.screen.safe #cv{animation:none !important}
+button:disabled{opacity:.35;cursor:default}
+button:disabled:hover{background:#000;color:#fff}
+.kbd{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sr:focus-within{position:static;width:auto;height:auto;clip:auto;display:flex;gap:8px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<h1 class="sr">CAT-OS: an ASCII operating system with a boot sequence and openable apps</h1>
+<div class="monitor" id="catos" tabindex="-1">
+  <div class="screen on" id="screen">
+    <canvas id="cv" role="img" aria-label="Animated ASCII art: a fictional operating system called CAT-OS boots up into a desktop with apps, including a pond with reactive water."></canvas>
+    <div class="gate" id="gate">
+      <button type="button" class="power" id="power" aria-label="Power on CAT-OS">⏻</button>
+      <h2>CAT-OS 2000</h2>
+      <p>press the power button to begin</p>
+    </div>
+    <div class="gate" id="warn" hidden role="dialog" aria-labelledby="warn-title" aria-describedby="warn-text">
+      <h2 id="warn-title">⚠ PHOTOSENSITIVITY WARNING</h2>
+      <p id="warn-text">CAT-OS contains flashing lights, rapid screen shaking and glitch effects that may affect people with photosensitive epilepsy. If you are prone to seizures, please turn these effects off.</p>
+      <div class="row">
+        <button type="button" id="proceed">PROCEED</button>
+        <button type="button" id="calm">DISABLE EXTRAVAGANT EFFECTS</button>
+      </div>
+    </div>
+  </div>
+  <span class="badge">CAT-OS 2000</span>
+  <span class="led" aria-hidden="true"></span>
+</div>
+<div class="controls">
+  <button type="button" id="reboot" disabled>⏻ REBOOT</button>
+  <button type="button" id="skip" disabled>SKIP TO DESKTOP »</button>
+  <span class="hint mono">CLICK AN ICON TO OPEN IT</span>
+  <input id="kbd" class="kbd" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Termeownal command line">
+  <div class="sr" aria-label="Open an app">
+    <button type="button" data-app="pond">Open Pond</button>
+    <button type="button" data-app="net">Open NekoNet</button>
+    <button type="button" data-app="term">Open Termeownal</button>
+    <button type="button" data-app="chat">Open Meowssenger</button>
+    <button type="button" data-app="readme">Open Readme.txt</button>
+    <button type="button" data-app="trash">Open Trash</button>
+    <button type="button" data-app="vip">Open very-important.txt (after restoring it)</button>
+    <button type="button" data-app="close">Close window</button>
+  </div>
+</div>
+
+<script>
+{
+  const screenEl = document.getElementById('screen');
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const MONO = '"JetBrains Mono", ui-monospace, monospace';
+  const JP = '"Noto Sans JP", sans-serif';
+
+  const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+
+  // THE SCREEN
+  let W = 0, H = 0, dpr = 1, fs = 12, cw = 7, ch = 13, cols = 0, rows = 0, ox = 0, oy = 0;
+  let chars = [], lum = [], glyphs = [], chars2 = [], lum2 = [], STABLE = false;
+  let VP = { x: 0, y: 0, w: 0, h: 0 };
+  let wobble = 0.3;                       // how much the rows sway: the "fever"
+  let violence = 0, flashUntil = 0;
+  let SAFE = false, powered = false;
+  const flash = (ms) => { if (!SAFE) flashUntil = performance.now() + ms; };
+  const quake = () => { if (!SAFE && !screenEl.classList.contains('quake')) screenEl.classList.add('quake'); };
+  const mouse = { cx: -99, cy: -99, inside: false };
+
+  function setVP(x, y, w, h) { VP = { x, y, w, h }; }
+  function fullVP() { setVP(0, 0, cols, rows); }
+  function clear() { chars.fill(' '); lum.fill(0); chars2.fill(' '); lum2.fill(0); glyphs.length = 0; }
+  function put(x, y, s, l) {
+    x = Math.round(x); y = Math.round(y);
+    if (y < 0 || y >= VP.h) return;
+    for (let i = 0; i < s.length; i++) {
+      const xx = x + i;
+      if (xx < 0 || xx >= VP.w || s[i] === ' ') continue;
+      const k = (y + VP.y) * cols + xx + VP.x;
+      if (STABLE) { chars2[k] = s[i]; lum2[k] = l; chars[k] = ' '; lum[k] = 0; }
+      else { chars[k] = s[i]; lum[k] = l; }
+    }
+  }
+  function blank(x, y, w, h) {
+    for (let r = Math.round(y); r < Math.round(y) + h; r++) for (let c = Math.round(x); c < Math.round(x) + w; c++) {
+      if (r < 0 || r >= VP.h || c < 0 || c >= VP.w) continue;
+      const k = (r + VP.y) * cols + c + VP.x; chars[k] = ' '; lum[k] = 0;
+      if (STABLE) { chars2[k] = ' '; lum2[k] = 0; }
+    }
+  }
+  function box(x, y, w, h, title, l, closeBtn) {
+    blank(x, y, w, h);
+    put(x, y, '╔' + '═'.repeat(w - 2) + '╗', l);
+    for (let r = 1; r < h - 1; r++) { put(x, y + r, '║', l); put(x + w - 1, y + r, '║', l); }
+    put(x, y + h - 1, '╚' + '═'.repeat(w - 2) + '╝', l);
+    if (title) {
+      put(x + 1, y, '▓'.repeat(w - 2), 1);
+      put(x + 2, y, ' ' + title + ' ', 3);
+    }
+    if (closeBtn) put(x + w - 11, y, '[_][□][×]', 3);
+  }
+  const center = (s) => Math.floor((VP.w - s.length) / 2);
+  function jp(x, y, s, l, glow) {
+    for (let i = 0; i < s.length; i++) {
+      const gx = Math.round(x) + i * 2, gy = Math.round(y);
+      if (gx < 0 || gx >= VP.w - 1 || gy < 0 || gy >= VP.h) continue;
+      glyphs.push({ x: gx + VP.x, y: gy + VP.y, ch: s[i], l, glow });
+    }
+  }
+
+  const SHADES = ['', '#5e5e5e', '#ababab', '#ffffff'];
+  function render(now) {
+    ctx.globalCompositeOperation = 'source-over';
+    const blue = crash && crash.bsod;
+    ctx.fillStyle = blue ? '#1336b8' : reduce.matches ? '#050505' : 'rgba(5,5,5,0.52)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.font = fs + 'px ' + MONO; ctx.textBaseline = 'top';
+
+    const shift = new Array(rows);
+    const tear = !reduce.matches && !SAFE && hash(Math.floor(now / 90)) > 0.975 - violence * 0.45 ? Math.floor(hash(Math.floor(now / 90) + 3) * rows) : -99;
+    const tearW = 2 + violence * 5, tearAmt = 2.5 + violence * 9;
+    for (let r = 0; r < rows; r++) {
+      shift[r] = reduce.matches ? 0 : Math.sin(r * 0.33 + now * 0.0016) * cw * 0.38 * wobble + Math.sin(r * 0.07 - now * 0.0007) * cw * 0.25 * wobble;
+      if (Math.abs(r - tear) < tearW) shift[r] += cw * tearAmt * (hash(r + Math.floor(now / 60)) > 0.5 ? 1 : -1);
+    }
+    const rowStr = (r, b) => { let s = ''; for (let c = 0; c < cols; c++) { const i = r * cols + c; s += lum[i] === b ? chars[i] : ' '; } return s; };
+    for (let b = 1; b <= 2; b++) {
+      ctx.fillStyle = blue ? '#ffffff' : SHADES[b];
+      for (let r = 0; r < rows; r++) ctx.fillText(rowStr(r, b), ox + shift[r], oy + r * ch);
+    }
+    const bright = []; for (let r = 0; r < rows; r++) bright.push(rowStr(r, 3));
+    ctx.globalCompositeOperation = blue ? 'source-over' : 'lighter';
+    const split = 1.2 + wobble * 0.8 + (SAFE ? 0 : violence * 4);
+    ctx.globalAlpha = blue ? 0 : 0.45; ctx.fillStyle = '#ff2a55';
+    for (let r = 0; r < rows; r++) ctx.fillText(bright[r], ox + shift[r] - split, oy + r * ch);
+    ctx.fillStyle = '#00d8ff';
+    for (let r = 0; r < rows; r++) ctx.fillText(bright[r], ox + shift[r] + split, oy + r * ch);
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = '#fff';
+    for (let r = 0; r < rows; r++) ctx.fillText(bright[r], ox + shift[r], oy + r * ch);
+    const rowS = (r, b) => { let s = ''; for (let c = 0; c < cols; c++) { const i = r * cols + c; s += lum2[i] === b ? chars2[i] : ' '; } return s; };
+    let any = false; for (let i = 0; i < lum2.length; i++) if (lum2[i]) { any = true; break; }
+    if (any) {
+      for (let b = 1; b <= 2; b++) { ctx.fillStyle = SHADES[b]; for (let r = 0; r < rows; r++) ctx.fillText(rowS(r, b), ox, oy + r * ch); }
+      ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5;
+      ctx.fillStyle = '#ff2a55'; for (let r = 0; r < rows; r++) ctx.fillText(rowS(r, 3), ox - 1.5, oy + r * ch);
+      ctx.fillStyle = '#00d8ff'; for (let r = 0; r < rows; r++) ctx.fillText(rowS(r, 3), ox + 1.5, oy + r * ch);
+      ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = '#fff'; for (let r = 0; r < rows; r++) ctx.fillText(rowS(r, 3), ox, oy + r * ch);
+    }
+    ctx.font = '700 ' + Math.round(fs * 1.05) + 'px ' + JP;
+    for (const g of glyphs) {
+      ctx.fillStyle = SHADES[g.l];
+      if (g.glow) { ctx.shadowColor = '#fff'; ctx.shadowBlur = 10; }
+      ctx.fillText(g.ch, ox + shift[g.y] + g.x * cw, oy + g.y * ch - fs * 0.05);
+      ctx.shadowBlur = 0;
+    }
+    if (!SAFE && now < flashUntil) { ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.85, (flashUntil - now) / 120) + ')'; ctx.fillRect(0, 0, W, H); }
+  }
+
+  // BOOT
+  const POST = [
+    ['CAT-OS BIOS v2.0.0.0', 3, 300], ['(C) 2000 NEKO SYSTEMS INC.', 2, 900], ['', 0, 200],
+    ['CPU   : NEKO-486 "PURR" @ 333 MHZ', 2, 600], ['MEMORY TEST :', 2, 2600], ['', 0, 300],
+    ['DETECTING IDE DEVICES', 2, 700],
+    ['  PRIMARY MASTER   : WHISKER-DISK 20GB', 1, 500], ['  PRIMARY SLAVE    : NONE', 1, 350],
+    ['  SECONDARY MASTER : CD-ROM 52X', 1, 600], ['  SECONDARY SLAVE  : NONE', 1, 400], ['', 0, 200],
+    ['MODEM      : NEKO-56K FAX/DATA', 1, 300], ['TUNA CACHE : 512K', 1, 500], ['', 0, 300],
+    ['LOADING CAT.SYS ............ OK', 2, 350], ['LOADING MEOW.DLL ........... OK', 2, 420],
+    ['LOADING YARN.DRV ........... OK', 2, 380], ['LOADING DREAMS.VXD ......... ??', 3, 700],
+    ['Y2K COMPLIANCE CHECK ....... PASS', 2, 600], ['', 0, 200], ['PRESS <DEL> TO NAP', 1, 900]
+  ];
+  let postAt = [], POST_END = 0;
+  { let t = 0; postAt = POST.map((p) => { const a = t; t += p[2]; return a; }); POST_END = t; }
+  const B = { crt: 800 };
+  B.post = B.crt; B.postEnd = B.post + POST_END; B.start = B.postEnd + 500; B.splash = B.start + 1100;
+  B.splashEnd = B.splash + 5200; B.desk = B.splashEnd + 400;
+
+  function drawPost(t) {
+    const x = Math.max(2, Math.floor(cols * 0.05)), y0 = Math.max(1, Math.floor(rows * 0.06));
+    let last = -1;
+    POST.forEach((line, i) => {
+      if (t < postAt[i]) return;
+      last = i;
+      let s = line[0];
+      if (s === 'MEMORY TEST :') {
+        const k = clamp01((t - postAt[i]) / 2300);
+        s += ' ' + String(Math.floor(k * 65536)).padStart(5, ' ') + 'K' + (k >= 1 ? ' OK' : '');
+      }
+      if (s.indexOf('DETECTING') === 0) s += ' ' + '.'.repeat(Math.min(3, Math.floor((t - postAt[i]) / 200)));
+      put(x, y0 + i, s, line[1]);
+    });
+    if (cols > 60) {
+      const ex = cols - 16;
+      box(ex, y0, 13, 5, '', 1);
+      put(ex + 3, y0 + 1, '/|_/|', 2); put(ex + 2, y0 + 2, "( 'w' )", 3); put(ex + 3, y0 + 3, 'PURR*', 1);
+    }
+    if (last >= 0 && Math.floor(t / 400) % 2) put(x, y0 + last + 1, '█', 3);
+  }
+
+  const FONT = {
+    C: [' ███ ', '█    ', '█    ', '█    ', ' ███ '], A: [' ███ ', '█   █', '█████', '█   █', '█   █'],
+    T: ['█████', '  █  ', '  █  ', '  █  ', '  █  '], '-': ['   ', '   ', '███', '   ', '   '],
+    O: [' ███ ', '█   █', '█   █', '█   █', ' ███ '], H: ['█   █', '█   █', '█████', '█   █', '█   █'], S: [' ████', '█    ', ' ███ ', '    █', '████ ']
+  };
+  function bigText(word, x, y, l, sx, fill) {
+    for (let r = 0; r < 5; r++) {
+      let line = '';
+      for (const c of word) line += FONT[c][r].split('').map((p) => (p === '█' ? (fill || '█').repeat(sx) : ' '.repeat(sx))).join('') + ' '.repeat(sx);
+      put(x, y + r, line, l);
+    }
+  }
+  const bigWidth = (word, sx) => { let w = 0; for (const c of word) w += (FONT[c][0].length + 1) * sx; return w - sx; };
+
+  function drawSplash(t) {
+    const cx = cols / 2, cy = rows * 0.36, R = Math.min(cols * 0.22, rows * 0.32);
+    for (let a = 0; a < 90; a++) {
+      const ang = (a / 90) * Math.PI * 2 + t * 0.0004;
+      const rr = R * (1 + Math.sin(a * 0.7 + t * 0.002) * 0.06);
+      put(cx + Math.cos(ang) * rr * 2, cy + Math.sin(ang) * rr, '.·:*'[a % 4], 1);
+    }
+    const sx = cols >= 70 ? 2 : 1;
+    const bw = bigWidth('CAT-OS', sx), lx = Math.floor((cols - bw) / 2), ly = Math.floor(rows * 0.26);
+    bigText('CAT-OS', lx + 1, ly + 1, 1, sx, '░');
+    bigText('CAT-OS', lx, ly, 3, sx);
+    const reveal = clamp01(t / 900);
+    if (reveal < 1) blank(lx + Math.floor(bw * reveal), ly, bw, 5);
+    const sub = 'ネコ・オペレーティング・システム';
+    jp(Math.floor((cols - sub.length * 2) / 2), ly + 7, sub, 2, false);
+    put(center('EDITION 2000  ·  Y2K READY'), ly + 9, 'EDITION 2000  ·  Y2K READY', 1);
+    const p = clamp01((t - 600) / (B.splashEnd - B.splash - 1000));
+    const eased = p < 0.6 ? p * 0.8 : 0.48 + (p - 0.6) * 1.3;
+    const q = clamp01(eased);
+    const bwid = Math.min(40, cols - 10), filled = Math.round(q * (bwid - 7));
+    const bar = '[' + '='.repeat(filled) + '=^..^=' + ' '.repeat(Math.max(0, bwid - 7 - filled)) + ']';
+    put(center(bar), ly + 12, bar, 3);
+    const msgs = ['WAKING UP', 'STRETCHING', 'LOADING DREAMS', 'ALMOST READY'];
+    const m = msgs[Math.min(3, Math.floor(q * 4))] + '  ' + String(Math.round(q * 100)).padStart(3, ' ') + '%';
+    put(center(m), ly + 14, m, 2);
+  }
+
+  function drawBoot(t) {
+    wobble = 0.15;
+    if (t < B.post) return;
+    if (t < B.postEnd) return drawPost(t - B.post);
+    if (t < B.start) return;
+    if (t < B.splash) {
+      const s = 'Starting CAT-OS...'; put(2, 1, s, 2);
+      if (Math.floor(t / 350) % 2) put(2 + s.length + 1, 1, '█', 3);
+      return;
+    }
+    if (t < B.splashEnd) return drawSplash(t - B.splash);
+  }
+
+  // DESKTOP
+  const ICONS = [
+    { id: 'pond', label: 'POND.EXE', art: [' .~≈≈≈~. ', '(≈ ° ≈ °≈)', " '~≈≈≈~' "] },
+    { id: 'net', label: 'NEKONET', art: [' .-▒▒▒-. ', '(▒(─┼─)▒)', " '-▒▒▒-' "] },
+    { id: 'term', label: 'TERMEOWNAL', art: [' ┌─────┐ ', ' │>_ =^│▒', ' └─────┘▒'] },
+    { id: 'chat', label: 'MEOWSSENGER', art: [' .─────. ', ' │meow?│ ', " '─.───' "] },
+    { id: 'readme', label: 'README', art: ['  ┌──┐╮  ', '  │≡≡≡│▒ ', '  └───┘▒ '] },
+    { id: 'trash', label: 'TRASH', art: ['  ═╤╤═   ', '  │▒▒│▒  ', '  └──┘▒  '] }
+  ];
+  let iconBoxes = [], app = null, deskT0 = 0, fileRestored = false, fishCaught = false, fishGiven = false, drag = null, feed = null;
+  const FISH_ICON = { id: 'fish', label: 'FISH.DAT', art: ['         ', ' ><(((°> ', '         '] };
+  const VIP_ICON = { id: 'vip', label: 'VERY-IMP', art: ['  ┌──┐╮  ', '  │!!!│▒ ', '  └───┘▒ '] };
+
+  function wallpaper(now, fade, faceFade) {
+    const T = now * 0.001, ramp = ' .·:·. ', dense = '.:-=+*';
+    const cx = cols * (0.55 + 0.62 * Math.sin(T * 0.071) * Math.cos(T * 0.023));
+    const cy = rows * (0.5 + 0.55 * Math.sin(T * 0.053 + 1.3));
+    const S = Math.min(cols / 2, rows) * (0.62 + 0.06 * Math.sin(T * 0.11));
+    const inTri = (px, py, ax, ay, bx, by, qx, qy) => {
+      const d1 = (px - bx) * (ay - by) - (ax - bx) * (py - by);
+      const d2 = (px - qx) * (by - qy) - (bx - qx) * (py - qy);
+      const d3 = (px - ax) * (qy - ay) - (qx - ax) * (py - ay);
+      return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+    };
+    const segDist = (px, py, ax, ay, bx, by) => {
+      const vx = bx - ax, vy = by - ay, t = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / (vx * vx + vy * vy)));
+      return Math.hypot(px - ax - vx * t, py - ay - vy * t);
+    };
+    for (let r = 0; r < rows - 1; r++) for (let c = 0; c < cols; c++) {
+      const x = c * 0.5, y = r;
+      const v = Math.sin(x * 0.09 + T * 0.6) + Math.sin(y * 0.14 - T * 0.45) + Math.sin((x + y) * 0.06 + T * 0.3) + Math.sin(Math.hypot(x - cols * 0.25, y - rows / 2) * 0.12 - T * 0.8);
+      const n = (v + 4) / 8;
+      let X = (c - cx) / (S * 2), Y = (r - cy) / S;
+      X += Math.sin(Y * 4 + T * 0.7) * 0.05 + Math.sin(Y * 9 - T * 1.3) * 0.015 + (n - 0.5) * 0.06;
+      Y += Math.sin(X * 3.5 - T * 0.6) * 0.05 + (n - 0.5) * 0.05;
+      const head = (X * X) / 1 + (Y * Y) / (0.82 * 0.82);
+      const ax = Math.abs(X);
+      const ear = inTri(ax, Y, 0.88, -0.38, 0.62, -1.18, 0.22, -0.74);
+      const inside = (head < 1 || ear) && hash(c * 5.3 + r * 11.7) < faceFade;
+      if (inside) {
+        const ex = ax - 0.36, ey = Y + 0.06, eye = (ex * ex) / (0.17 * 0.17) + (ey * ey) / (0.21 * 0.21);
+        if (eye < 1) {
+          if (Math.abs(ex) < 0.035 + 0.02 * Math.sin(T)) put(c, r, '|', 3);
+          else if (eye > 0.8) put(c, r, '·', 2);
+          else if (eye > 0.42 && eye < 0.6) put(c, r, 'o', 1);
+          else if (eye < 0.12 && ey < -0.08) put(c, r, '*', 3);
+          continue;
+        }
+        const nose = Y > 0.17 && Y < 0.29 && ax < (0.29 - Y) * 1.0;
+        const mouth = ax < 0.24 && Math.abs(Y - (0.36 + 0.07 * Math.abs(Math.sin(X * 13)))) < 0.028;
+        const whisk = ax > 0.42 && (segDist(ax, Y, 0.44, 0.24, 1.18, 0.1) < 0.022 || segDist(ax, Y, 0.44, 0.3, 1.18, 0.34) < 0.022);
+        if (nose) { put(c, r, '▼', 3); continue; }
+        if (mouth || whisk) { put(c, r, mouth ? '~' : '-', 2); continue; }
+        const edge = (head > 0.86 && head < 1) || (ear && head >= 1 && !inTri(ax, Y, 0.8, -0.42, 0.62, -1.06, 0.3, -0.74));
+        if (edge) { put(c, r, n > 0.5 ? '#' : '*', 2); continue; }
+        const k = Math.floor(n * dense.length * 1.4) % dense.length;
+        if ((c + r) % 2 === 0 || n > 0.55) put(c, r, dense[k], 1);
+        continue;
+      }
+      if ((c + r) % 2) continue;
+      const k = Math.floor(n * ramp.length * 1.6) % ramp.length;
+      if (ramp[k] !== ' ' && hash(c * 13 + r * 7) < fade) put(c, r, ramp[k], 1);
+    }
+  }
+
+  const SPARKS = Array.from({ length: 60 }, (_, i) => ({ x: hash(i * 3.1), y: hash(i * 7.7), z: 0.3 + hash(i * 1.9) * 0.7 }));
+  function sparkles(now) {
+    const mx = mouse.inside ? mouse.cx / cols - 0.5 : 0, my = mouse.inside ? mouse.cy / rows - 0.5 : 0;
+    for (let i = 0; i < SPARKS.length; i++) {
+      const s = SPARKS[i];
+      const x = ((s.x + now * 0.000012 * s.z - mx * 0.04 * s.z) % 1 + 1) % 1 * cols;
+      const y = ((s.y - now * 0.000018 * s.z - my * 0.04 * s.z) % 1 + 1) % 1 * (rows - 1);
+      const tw = hash(i + Math.floor(now / 300));
+      if (tw < 0.2) continue;
+      put(x, y, s.z > 0.8 ? (tw > 0.7 ? '*' : '+') : '·', s.z > 0.75 ? 2 : 1);
+    }
+  }
+
+  function drawIcons(now) {
+    iconBoxes = [];
+    const gap = rows >= 46 ? 6 : 5, x0 = 2, y0 = 1;
+    const perCol = Math.max(1, Math.floor((rows - 3) / gap));
+    let list = ICONS.slice();
+    if (fileRestored) list.push(VIP_ICON);
+    if (fishCaught && !fishGiven) list.push(FISH_ICON);
+    list.forEach((ic, i) => {
+      const x = x0 + Math.floor(i / perCol) * 13, y = y0 + (i % perCol) * gap;
+      if (ic.id === 'fish' && drag && drag.moved) { iconBoxes.push({ id: ic.id, x: x - 1, y, w: 12, h: 4 }); return; }
+      const hover = mouse.cy >= y && mouse.cy <= y + 4 && mouse.cx >= x - 1 && mouse.cx <= x + 11;
+      ic.art.forEach((ln, r) => put(x, y + r, ln, hover ? 3 : 2));
+      const lab = hover ? '▶' + ic.label + '◀' : ' ' + ic.label + ' ';
+      put(Math.max(0, x + Math.floor((9 - lab.length) / 2)), y + 3, lab, hover ? 3 : 2);
+      iconBoxes.push({ id: ic.id, x: x - 1, y, w: 12, h: 4 });
+    });
+  }
+
+  function statusBar(now, state) {
+    const y = rows - 1;
+    blank(0, y, cols, 1);
+    put(0, y, '▓'.repeat(cols), 1);
+    const clock = new Date().toTimeString().slice(0, 5);
+    const left = ' [■ START] ║ CAT-OS 2000 ║ [ ' + state + ' ] ';
+    blank(0, y, left.length, 1); put(0, y, left, 2);
+    const right = ' ((·)) ' + clock + ' ';
+    blank(cols - right.length, y, right.length, 1); put(cols - right.length, y, right, 2);
+  }
+
+  let catBox = null;
+  function trayCat(now) {
+    const x = cols - 12, y = rows - 5;
+    catBox = { x: x - 3, y: y - 1, w: 14, h: 6 };
+    blank(x - 1, y, 11, 4);
+    put(x, y + 1, ' /|_/|', 3);
+    if (feed) {
+      const t = now - feed.t0;
+      const face = t < 450 ? '( O.O )' : t < 1300 ? '( o.o )' : t < 2700 ? (Math.floor(t / 180) % 2 ? '( ^w^ )' : '( ^o^ )') : '( -.- )';
+      put(x, y + 2, face, 3);
+      put(x, y + 3, t > 450 && t < 1300 ? '/  ^ _/' : '/  ^  \\', 3);
+      if (t < 450) put(x + 3, y - 1, '!', 3);
+      if (t >= 450 && t < 1300) {
+        const k = (t - 450) / 850, e = k * k * (3 - 2 * k);
+        const fx = feed.x + (x + 5 - feed.x) * e, fy = feed.y + (y + 2 - feed.y) * e - Math.sin(k * Math.PI) * 4;
+        put(fx - 3, fy, '><(((°>', 3);
+      }
+      if (t >= 1300 && t < 2700) put(x - 7, y, Math.floor(t / 250) % 2 ? 'nom nom' : ' nom   ', 3);
+      if (t > 3000) feed = null;
+      return;
+    }
+    put(x, y + 2, '( -.- )', 3);
+    put(x, y + 3, '/  ^  \\', 3);
+    for (let i = 0; i < 3; i++) {
+      const p = ((now * 0.0004 + i / 3) % 1);
+      put(x + 7 + Math.round(p * 3 + Math.sin(p * 6) * 0.8), y + 1 - Math.round(p * 4), p < 0.33 ? 'z' : 'Z', p > 0.7 ? 1 : 2);
+    }
+  }
+
+  function drawDesktop(now) {
+    const td = now - deskT0;
+    wobble = 1;
+    fullVP();
+    wallpaper(now, clamp01(td / 1500), clamp01((td - 1800) / 6000) ** 1.5);
+    sparkles(now);
+    drawIcons(now);
+    statusBar(now, app ? app.title : 'READY');
+    trayCat(now);
+    if (td < 2200) {
+      const s = 'W E L C O M E';
+      put(center(s), Math.floor(rows * 0.45), s, td < 1400 ? 3 : 2);
+    }
+    if (app) drawWindow(now);
+    if (drag && drag.moved) { fullVP(); put(mouse.cx - 4, mouse.cy, '><(((°>', 3); put(mouse.cx - 4, mouse.cy + 1, 'FISH.DAT', 2); }
+  }
+
+  function windowRect(kind) {
+    if (kind === 'trash') { const w = Math.min(50, cols - 4), h = 9; return { x: Math.floor((cols - w) / 2), y: Math.floor((rows - h) / 2) - 1, w, h }; }
+    const left = cols >= 70 ? 14 : 1;
+    const w = Math.min(cols - left - 1, Math.max(40, Math.floor(cols * 0.8)));
+    const h = Math.min(rows - 3, Math.max(14, Math.floor(rows * 0.86)));
+    return { x: Math.max(left, Math.floor((cols - w) / 2) + (cols >= 70 ? 5 : 0)), y: 1, w, h };
+  }
+  function drawWindow(now) {
+    const R = app.rect;
+    fullVP();
+    for (let r = R.y + 1; r <= R.y + R.h; r++) { put(R.x + R.w, r, '▒', 1); put(R.x + R.w + 1, r, '░', 1); }
+    put(R.x + 1, R.y + R.h, '▒'.repeat(R.w), 1);
+    put(R.x + 2, R.y + R.h + 1, '░'.repeat(R.w), 1);
+    box(R.x, R.y, R.w, R.h, app.title, 2, true);
+    setVP(R.x + 1, R.y + 1, R.w - 2, R.h - 2);
+    app.draw(now);
+    fullVP();
+  }
+  function openApp(kind, mode) {
+    if (kind === 'close') { app = null; return; }
+    const rect = windowRect(kind);
+    const now = performance.now();
+    if (kind === 'pond') app = makePond(rect, now);
+    else if (kind === 'chat') app = makeChat(rect, now);
+    else if (kind === 'fish') app = makeFish(rect, now);
+    else if (kind === 'net') app = makeNet(rect, now, mode);
+    else if (kind === 'readme') app = makeReadme(rect, now);
+    else if (kind === 'trash') app = makeTrash(rect, now);
+    else if (kind === 'vip') app = makeVip(rect, now);
+    else if (kind === 'term') app = makeTerm(rect, now);
+    if (app) app.kind = kind;
+    if (app && app.keyboard) { kbd.value = ''; setTimeout(() => kbd.focus(), 0); } else kbd.blur();
+  }
+
+  // POND.EXE
+  function makePond(rect, t0) {
+    const C = rect.w - 2, Rr = rect.h - 2 - 1;
+    let a = new Float32Array(C * Rr), b = new Float32Array(C * Rr);
+    let nextDrip = t0 + 600, lastM = null;
+    function disturb(x, y, amt, rad) {
+      x = Math.round(x); y = Math.round(y);
+      for (let dy = -rad; dy <= rad; dy++) for (let dx = -rad * 2; dx <= rad * 2; dx++) {
+        const xx = x + dx, yy = y + dy;
+        if (xx < 1 || yy < 1 || xx >= C - 1 || yy >= Rr - 1) continue;
+        const f = 1 - Math.hypot(dx / 2, dy) / (rad + 1);
+        if (f > 0) a[yy * C + xx] += amt * f;
+      }
+    }
+    function step() {
+      for (let y = 1; y < Rr - 1; y++) for (let x = 1; x < C - 1; x++) {
+        const i = y * C + x;
+        const v = ((a[i - 1] + a[i + 1]) * 0.35 + (a[i - C] + a[i + C]) * 0.65) - b[i];
+        b[i] = (v * 0.95 + a[i] * 0.05) * 0.991;
+      }
+      const tmp = a; a = b; b = tmp;
+    }
+    const RAMP = ' .·:;~=+*°oO0@';
+    return {
+      title: 'POND.EXE', rect,
+      click(lx, ly) {
+        disturb(lx, ly, -200, 1);
+        if (!fishCaught) { fishCaught = true; this.toast = { text: 'you caught a fish!  it was added to your desktop.', until: performance.now() + 2800 }; }
+      },
+      draw(now) {
+        const lx = mouse.cx - VP.x, ly = mouse.cy - VP.y;
+        if (mouse.inside && lx >= 0 && ly >= 0 && lx < C && ly < Rr) {
+          if (lastM) {
+            const sp = Math.min(6, Math.hypot(lx - lastM.x, (ly - lastM.y) * 2));
+            if (sp > 0.2) disturb(lx, ly, -30 * Math.min(sp, 5), 0);
+          }
+          lastM = { x: lx, y: ly };
+        } else lastM = null;
+        if (now > nextDrip) { disturb(2 + Math.random() * (C - 4), 2 + Math.random() * (Rr - 4), -150, 0); nextDrip = now + 500 + Math.random() * 1300; }
+        step(); step(); step();
+
+        const T = now;
+        for (let y = 0; y < Rr; y++) for (let x = 0; x < C; x++) {
+          const i = y * C + x;
+          const h = a[i];
+          const gx = x > 0 && x < C - 1 ? a[i + 1] - a[i - 1] : 0;
+          const gy = y > 0 && y < Rr - 1 ? a[i + C] - a[i - C] : 0;
+          const tiltL = -gx * 0.6 - gy * 0.9;
+          if (tiltL > 34) { put(x, y, tiltL > 60 ? '*' : '°', 3); continue; }
+          if (h < -16) { put(x, y, h < -40 ? '≈' : '~', h < -40 ? 3 : 2); continue; }
+          const u = x * 0.5 + gx * 0.04, v = y + gy * 0.04;
+          const c1 = Math.sin(u * 0.62 + T * 0.0009 + Math.sin(v * 0.5 - T * 0.0006) * 1.9);
+          const c2 = Math.sin(v * 0.78 - T * 0.0011 + Math.sin(u * 0.55 + T * 0.0007) * 1.7);
+          const c3 = Math.sin((u + v) * 0.33 + T * 0.0005 + Math.sin(u * 0.21 - T * 0.0004) * 2.4);
+          let ca = 1 - Math.abs(c1 + c2 + c3 * 0.6) / 2.6;
+          ca = Math.pow(ca, 6);
+          const val = clamp01(ca * 1.05 + (gx + gy) * 0.008);
+          if (val > 0.16) {
+            let k = Math.floor(Math.pow(val, 0.85) * RAMP.length + Math.sin(T * 0.0013 + u * 0.09 - v * 0.07) * 0.5);
+            k = Math.max(1, Math.min(RAMP.length - 1, k));
+            put(x, y, RAMP[k], val > 0.72 ? 3 : val > 0.4 ? 2 : 1);
+            continue;
+          }
+          const du = x * 0.5 - gx * 0.02, dv = y - gy * 0.02;
+          const d1 = Math.sin(du * 0.31 - T * 0.0004 + Math.sin(dv * 0.27 + T * 0.0003) * 2.1);
+          const d2 = Math.sin(dv * 0.41 + T * 0.0005 + Math.sin(du * 0.24 - T * 0.00035) * 1.8);
+          const deep = Math.pow(1 - Math.abs(d1 + d2) / 2, 5);
+          if (deep > 0.35) { put(x, y, deep > 0.7 ? ':' : '.', 1); continue; }
+          if (h > 22) put(x, y, '·', 1);
+        }
+        const hint = 'drag across the liquid · click to splash';
+        put(Math.floor((C - hint.length) / 2), Rr, hint, 1);
+        if (this.toast && now < this.toast.until) {
+          const w = this.toast.text.length + 4, x = Math.floor((C - w) / 2), y = Math.floor(Rr / 2) - 1;
+          box(x, y, w, 3, '', 3); put(x + 2, y + 1, this.toast.text, 3);
+        }
+      }
+    };
+  }
+
+  // NEKONET.EXE
+  const PROXIES = ['the shadow realm', 'under the bed', 'in the closet', 'behind the fridge', "window number 7", 'from a spatial rift', 'somewhere, probably...'];
+  const ITEMS = [
+    { name: 'premium catnip (100% organic)', price: '12 FC', seller: '@gooper', rate: '*****' },
+    { name: 'laser dot, military grade, uncatchable', price: '40 FC', seller: '@zingus', rate: '*****' },
+    { name: 'cardboard box', price: '8 FC', seller: '@big_guy', rate: '****' },
+    { name: 'yarn balls (untraceable)', price: '5 FC', seller: '@tangler', rate: '****' },
+    { name: 'fish (maybe)', price: '22 FC', seller: '@fishman', rate: '*****', sold: true },
+    { name: 'meaning of life', price: '99 FC', seller: '@hello_world', rate: '*****' },
+    { name: 'something illegal', price: '1 FC', seller: '@federal_agent', rate: '***' },
+    { name: 'sock (sock)', price: '3 FC', seller: '@normal_user', rate: '**' }
+  ];
+  function makeNet(rect, t0, mode) {
+    let cart = 0, toast = null, rowsAt = [], dlBtn = null;
+    function ramPage(now, t) {
+      const W_ = VP.w;
+      put(1, 0, '< > ⟳ │ http://free-ram-4u.neko/download?totally=legit', 2);
+      put(0, 1, '─'.repeat(W_), 1);
+      const stars = Math.floor(now / 250) % 2 ? '*  *  *' : ' *  *  ';
+      const banner = ['╔══════════════════════════════╗', '║   F R E E   R A M   N O W    ║', '╚══════════════════════════════╝'];
+      const bx = Math.floor((W_ - banner[0].length) / 2);
+      banner.forEach((ln, i) => put(bx, 3 + i, ln, 3));
+      put(bx - 9, 4, stars, 2); put(bx + banner[0].length + 2, 4, stars, 2);
+      const lines = [
+        'tired of running out of memory? just download more!',
+        '✓ 100% free   ✓ 0 viruses (we checked twice)   ✓ VERY safe and real trust me',
+        'downloads today: ' + (9999000 + Math.floor(now / 37) % 999).toLocaleString('en-US')
+      ];
+      lines.forEach((ln, i) => put(Math.max(1, Math.floor((W_ - ln.length) / 2)), 7 + i * 2, ln.slice(0, W_ - 2), i === 2 ? 1 : 2));
+      const label = '>>>   DOWNLOAD 64 GB RAM   <<<';
+      const w = label.length + 6, x = Math.floor((W_ - w) / 2), y = 14;
+      const hover = mouse.inside && mouse.cy - VP.y >= y && mouse.cy - VP.y <= y + 2 && mouse.cx - VP.x >= x && mouse.cx - VP.x < x + w;
+      const flash = Math.floor(now / 300) % 2 === 0;
+      box(x, y, w, 3, '', hover || flash ? 3 : 2);
+      put(x + 3, y + 1, label, hover || flash ? 3 : 2);
+      if (hover) put(x + w + 1, y + 1, '◀ click me', 3);
+      dlBtn = { x, y, w, h: 3 };
+      const fine = 'by downloading you agree that RAM is not a thing you can download.';
+      put(Math.max(1, Math.floor((W_ - fine.length) / 2)), VP.h - 1, fine.slice(0, W_ - 2), 1);
+      const skip = 'skip ad in ' + Math.max(0, 5 - Math.floor(t / 1000)) + '...';
+      put(W_ - skip.length - 2, 2, skip, 1);
+    }
+    const ADDR = 'http://nyx7kpz3q2meowv4.neko/';
+    function connecting(t) {
+      put(1, 0, 'NEKONET BROWSER  ·  incognito mode  ·  whiskers twitching', 2);
+      put(0, 1, '─'.repeat(VP.w), 1);
+      put(2, 3, '> establishing secret connection', 2);
+      const n = Math.min(PROXIES.length, Math.floor(t / 420));
+      for (let i = 0; i < n; i++) put(4, 5 + i, 'routing through proxy cat #' + (i + 1) + ' (' + PROXIES[i] + ')' + (i === n - 1 && t < 3200 ? ' ' + '.'.repeat(1 + Math.floor(t / 150) % 3) : ' ✓'), i === n - 1 ? 3 : 1);
+      const y = 6 + PROXIES.length;
+      let chain = 'YOU ';
+      for (let i = 0; i < n; i++) chain += '─> =^.^= ';
+      if (n === PROXIES.length) chain += '─> ???';
+      put(4, y, chain.slice(0, VP.w - 6), 2);
+      if (t > 3300) put(2, y + 2, '> CONNECTION SECURED (probably)', 3);
+    }
+    function market(now, t) {
+      const W_ = VP.w;
+      put(1, 0, '< > ⟳ │ ' + ADDR, 2);
+      put(W_ - 22, 0, 'CART: ' + cart + '  WALLET: 9 lives', 3);
+      put(0, 1, '─'.repeat(W_), 1);
+      const title = '░▒▓  THE  YARN  MARKET  ▓▒░';
+      put(Math.floor((W_ - title.length) / 2), 3, title, 3);
+      const sub = 'est. nine lives ago  ·  no dogs  ·  no refunds';
+      put(Math.floor((W_ - sub.length) / 2), 4, sub, 1);
+      const tick = '  !!  all sales final  ·  definitely safe  ·  do NOT tell the dog  ·  ship to any cardboard box  ·  your IP is hidden under the couch  ';
+      const off = Math.floor(t / 90) % tick.length;
+      put(0, 6, (tick.slice(off) + tick).slice(0, W_), 2);
+      const wide = W_ >= 64;
+      const head = wide ? pad('ITEM', W_ - 38) + pad('PRICE', 9) + pad('SELLER', 16) + 'RATING' : pad('ITEM', W_ - 12) + 'PRICE';
+      put(2, 8, head, 1);
+      put(2, 9, '─'.repeat(W_ - 4), 1);
+      rowsAt = [];
+      const lx = mouse.cx - VP.x, ly = mouse.cy - VP.y;
+      ITEMS.forEach((it, i) => {
+        const y = 10 + i * 2;
+        if (y >= VP.h - 3) return;
+        const hover = mouse.inside && ly === y && lx >= 1 && lx < W_ - 1;
+        let name = it.name;
+        if (hash(i * 9 + Math.floor(now / 140)) > 0.93) { const p = Math.floor(hash(i + now) * name.length); name = name.slice(0, p) + '▒' + name.slice(p + 1); }
+        const line = wide ? pad(name, W_ - 38) + pad(it.price, 9) + pad(it.seller, 16) + it.rate : pad(name.slice(0, W_ - 14), W_ - 12) + it.price;
+        put(1, y, hover ? '▶' : ' ', 3);
+        put(2, y, line, it.sold ? 1 : hover ? 3 : 2);
+        if (it.sold) put(Math.min(W_ - 12, 2 + Math.min(name.length, W_ - 40) + 1), y, '[SOLD OUT]', 2);
+        rowsAt.push({ y, it });
+      });
+      const foot = 'NekoNet is a parody. Nothing here is real, especially the fish.';
+      put(Math.max(1, Math.floor((W_ - foot.length) / 2)), VP.h - 1, foot.slice(0, W_ - 2), 1);
+      if (toast && now < toast.until) {
+        const w = toast.text.length + 4, x = Math.floor((W_ - w) / 2), y = Math.floor(VP.h / 2) - 1;
+        box(x, y, w, 3, '', 3); put(x + 2, y + 1, toast.text, 3);
+      }
+    }
+    const pad = (s, n) => (s.length >= n ? s.slice(0, n - 1) + ' ' : s + ' '.repeat(n - s.length));
+    return {
+      title: 'NEKONET.EXE', rect,
+      click(lx, ly) {
+        if (mode === 'ram') {
+          if (dlBtn && ly >= dlBtn.y && ly < dlBtn.y + dlBtn.h && lx >= dlBtn.x && lx < dlBtn.x + dlBtn.w) startVirus();
+          return;
+        }
+        const row = rowsAt.find((r) => r.y === ly);
+        if (!row) return;
+        if (row.it.sold) toast = { text: 'SOLD OUT. someone knocked it off the table.', until: performance.now() + 1800 };
+        else { cart++; toast = { text: 'ADDED TO CART. the seller will e-meow you.', until: performance.now() + 1600 }; }
+      },
+      draw(now) {
+        const t = now - t0;
+        if (mode === 'ram') {
+          if (t < 1400) { put(2, 2, '> redirecting to a totally safe website' + '.'.repeat(1 + Math.floor(t / 250) % 3), 2); return; }
+          ramPage(now, t - 1400); return;
+        }
+        if (t < 4200) connecting(t); else market(now, t - 4200);
+      }
+    };
+  }
+
+  // TERMEOWNAL
+  const kbd = document.getElementById('kbd');
+  const FORTUNES = [
+    'a closed door is just an open door you have not yelled at yet.',
+    'if it fits, it sits.',
+    'the 3am zoomies wait for no one.',
+    'every keyboard is a bed if you believe.',
+    'knock it off the table. ask questions never.',
+    'the red dot cannot be caught. chase it anyway.',
+    'a box is not a box. a box is a lifestyle.'
+  ];
+  const SECRETS = {
+    'plan_knock_glass_off_table.txt': 'step 1: make eye contact. step 2: one paw. step 3: no regrets.',
+    'red_dot_whereabouts.log': 'last seen: everywhere. current location: unknown. status: still not caught.',
+    'tuna_stash.map': 'x marks the spot. the spot is under the couch. do not tell the human.',
+    'why_3am.md': 'because the house is quiet and the floors are fast.',
+    'the_dog_is_a_myth.txt': 'there is no dog. there was never a dog. stop asking.'
+  };
+  const CATFETCH = [' /|_/|  ', "( 'w' ) ", '/  ^  \\ ', '(_|_|_) '];
+  function makeTerm(rect, t0) {
+    const PROMPT = 'nicholas@cat-os:~$ ';
+    const out = [];
+    const hist = []; let hi = 0, pending = null;
+    let napUntil = 0, laser = null, busy = null;
+    const say = (s, l) => out.push({ s, l: l || 2 });
+    say('TERMEOWNAL 1.0  ·  CAT-OS 2000', 3);
+    say("type 'help' to see what you can do. some things are not listed.", 1);
+    say('');
+    const bootT = performance.now();
+    const CMDS = {
+      help() {
+        say('commands:', 3);
+        say('  help  ls  cat <file>  whoami  date  uptime  clear  exit', 2);
+        say('  catfetch  fortune  meow  feed  nap  laser  pond  nekonet', 2);
+        say('  ...and a few the cat told me not to list.', 1);
+      },
+      ls(arg) {
+        if (arg && arg.indexOf('secret') === 0) { say('secrets/', 3); Object.keys(SECRETS).forEach((f) => say('  ' + f, 2)); return; }
+        say('README.TXT   pond.exe   nekonet.exe   secrets/   hairball.bmp', 2);
+      },
+      cat(arg) {
+        if (!arg) { CATFETCH.slice(0, 3).forEach((l) => say('   ' + l, 3)); say('you summoned a cat. it ignores you.', 2); return; }
+        const f = arg.toLowerCase();
+        if (f === 'readme.txt') say('CAT-OS: an operating system that never existed. built from text characters by Nicholas Best.', 2);
+        else if (f === 'hairball.bmp') { say('    .;;:;:.', 2); say('   ;:@;;@:;;', 2); say("    ';;;;;'", 2); say('a fine specimen.', 1); }
+        else if (SECRETS[f.replace(/^secrets\//, '')]) say(SECRETS[f.replace(/^secrets\//, '')], 2);
+        else if (f.indexOf('secret') === 0) say("cat: secrets/: is a directory. try 'ls secrets'", 2);
+        else say('cat: ' + arg + ': no such file. the cat may have eaten it.', 2);
+      },
+      whoami() { say('nicholas. but the cat thinks it owns this machine.', 2); },
+      date() { say(new Date().toString().slice(0, 24), 2); },
+      uptime() { const s = Math.floor((performance.now() - bootT) / 1000); say('up ' + Math.floor(s / 60) + ' min ' + (s % 60) + ' s, 1 user, 1 cat, load average: purring', 2); },
+      clear() { out.length = 0; },
+      exit() { app = null; kbd.blur(); },
+      catfetch() {
+        const info = ['OS: CAT-OS 2000', 'CPU: NEKO-486 "PURR" @ 333MHz', 'MEMORY: 65536K (mostly naps)', 'SHELL: termeownal 1.0', 'LIVES: 8/9', 'MOOD: ' + ['curious', 'hungry', 'judgemental', 'sleepy'][Math.floor(Math.random() * 4)]];
+        info.forEach((l, i) => say((CATFETCH[i] || '        ') + '  ' + l, i === 0 ? 3 : 2));
+      },
+      fortune() { say(FORTUNES[Math.floor(Math.random() * FORTUNES.length)], 3); },
+      meow() { say(['meow.', 'meow!', '...meow. (judgementally)', 'MEOW.', 'm e o w'][Math.floor(Math.random() * 5)], 2); },
+      feed() { busy = { t: performance.now() }; },
+      nap() { napUntil = performance.now() + 3500; say('the terminal curls up for a nap...', 1); },
+      laser() { laser = { x: 5, y: 3, vx: 31, vy: 17, until: performance.now() + 6000 }; say('a red dot appears. productivity is over for 6 seconds.', 2); },
+      pond() { openApp('pond'); },
+      nekonet() { openApp('net'); },
+      sudo() { say('nicholas is not in the sudoers file. this incident will be reported to the cat.', 3); },
+      rm(arg) { if (arg && arg.indexOf('-rf') >= 0) say('rm: permission denied. the cat already knocked everything off the table.', 3); else say('rm: refusing. it might be a nap spot.', 2); },
+      ping(arg) { if ((arg || '').toLowerCase().indexOf('dog') === 0) say('PING dog: request timed out. (ignored, as expected)', 2); else say('PING ' + (arg || 'localhost') + ': meow from ' + (arg || 'localhost') + ' time=9ms', 2); },
+      xyzzy() {
+        say('...', 1); say('everything is upside down. the cat is unbothered.', 3);
+        screenEl.classList.add('flip'); setTimeout(() => screenEl.classList.remove('flip'), 3800);
+      },
+    };
+    const noRam = (cmd, arg) => {
+      say(cmd + ": cannot create '" + (arg || 'untitled') + "': out of memory", 3);
+      say('all 65536K are currently being used for naps.', 2);
+      say('download more RAM? [Y/n]', 3);
+      pending = 'ram';
+    };
+    ['mkdir', 'touch', 'nano', 'vim', 'cp', 'mv'].forEach((c) => { CMDS[c] = (arg) => noRam(c, arg); });
+    function run(line) {
+      say(PROMPT + line, 3);
+      const t = line.trim();
+      if (pending === 'ram') {
+        pending = null;
+        if (/^n/i.test(t)) { say('wise choice. the cat approves.', 2); return; }
+        say('opening a totally safe website...', 2);
+        setTimeout(() => openApp('net', 'ram'), 700);
+        return;
+      }
+      if (!t) return;
+      hist.push(t); hi = hist.length;
+      const [cmd, ...rest] = t.split(/\s+/);
+      const fn = CMDS[cmd.toLowerCase()];
+      if (fn) fn(rest.join(' ')); else say('termeownal: command not found: ' + cmd + ". try 'help'.", 1);
+    }
+    return {
+      title: 'TERMEOWNAL', rect, keyboard: true,
+      key(e) {
+        if (busy) { e.preventDefault(); return; }
+        if (e.key === 'Enter') { e.preventDefault(); const v = kbd.value; kbd.value = ''; run(v); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); if (hi > 0) kbd.value = hist[--hi]; }
+        else if (e.key === 'ArrowDown') { e.preventDefault(); if (hi < hist.length - 1) kbd.value = hist[++hi]; else { hi = hist.length; kbd.value = ''; } }
+      },
+      click() { kbd.focus(); },
+      draw(now) {
+        if (now < napUntil) {
+          const z = 'z'.repeat(1 + Math.floor((now / 400) % 3)) + 'Z';
+          put(Math.floor(VP.w / 2) - 2, Math.floor(VP.h / 2), z, 1);
+          return;
+        }
+        if (busy) {
+          const p = clamp01((now - busy.t) / 2200), w = 20, f = Math.round(p * w);
+          if (p >= 1) { say('dispensing fish [' + '■'.repeat(w) + '] nom.', 2); busy = null; }
+          else out.push({ s: 'dispensing fish [' + '■'.repeat(f) + ' '.repeat(w - f) + ']', l: 2, temp: true });
+        }
+        const wrapW = VP.w - 2, lines = [];
+        for (const o of out) {
+          let s = o.s;
+          if (!s) { lines.push({ s: '', l: 0 }); continue; }
+          while (s.length > wrapW) { lines.push({ s: s.slice(0, wrapW), l: o.l }); s = s.slice(wrapW); }
+          lines.push({ s, l: o.l });
+        }
+        for (let i = out.length - 1; i >= 0; i--) if (out[i].temp) out.splice(i, 1);
+        const input = busy ? '' : PROMPT + kbd.value;
+        let inLines = []; { let s = input; while (s.length > wrapW) { inLines.push(s.slice(0, wrapW)); s = s.slice(wrapW); } inLines.push(s); }
+        const room = VP.h - inLines.length;
+        const shown = lines.slice(Math.max(0, lines.length - room));
+        shown.forEach((ln, i) => put(1, i, ln.s, ln.l));
+        if (!busy) {
+          inLines.forEach((s, i) => put(1, shown.length + i, s, 3));
+          const last = inLines[inLines.length - 1];
+          if (Math.floor(now / 450) % 2) put(1 + last.length, shown.length + inLines.length - 1, '█', 3);
+        }
+        if (document.activeElement !== kbd && !busy) put(Math.max(1, VP.w - 26), 0, '[click here to type]', 1);
+        if (laser) {
+          const dt = 1 / 60;
+          laser.x += laser.vx * dt; laser.y += laser.vy * dt;
+          if (laser.x < 1 || laser.x > VP.w - 2) laser.vx *= -1;
+          if (laser.y < 1 || laser.y > VP.h - 2) laser.vy *= -1;
+          put(laser.x, laser.y, '●', 3);
+          if (now > laser.until) { laser = null; say('the dot is gone. the cat is devastated.', 1); }
+        }
+      }
+    };
+  }
+
+  // README.TXT
+  function makeReadme(rect) {
+    const text = [
+      'README.TXT', '',
+      'CAT-OS is an operating system that never existed, built for this',
+      'portfolio as a piece of creative coding.', '',
+      'Everything you see is made of text characters drawn on a single',
+      'canvas: the boot screen, the desktop, the water in POND.EXE,',
+      'the market in NEKONET.EXE and some other stuff (maybe).',
+      'No images, no libraries, just vanilla JavaScript.', '',
+      'POND.EXE runs a real 2D wave simulation. Your cursor pushes the',
+      'liquid, and the light bends through the ripples it makes.', '',
+      'Tip: there is a terminal. It has secrets.', '',
+      'Also: MEOWSSENGER. Say anything you like. It will come out as meow.', '',
+      'Made by Nicholas Best, 2026.  =^.^='
+    ];
+    return {
+      title: 'README.TXT - Notepad', rect,
+      draw(now) {
+        const wrapW = VP.w - 4;
+        let y = 1;
+        for (const line of text) {
+          if (!line) { y++; continue; }
+          let rest = line;
+          while (rest.length) {
+            let cut = rest.length <= wrapW ? rest.length : rest.lastIndexOf(' ', wrapW);
+            if (cut <= 0) cut = wrapW;
+            put(2, y++, rest.slice(0, cut), line === 'README.TXT' ? 3 : 2);
+            rest = rest.slice(cut).trimStart();
+          }
+        }
+        if (Math.floor(now / 500) % 2) put(2, y, '█', 3);
+      }
+    };
+  }
+
+  // MEOWSSENGER
+  const CHATTERS = ['gooper', 'goplars', 'zingus', 'fishman', 'federal_agent', 'big_guy', 'bnuuy', 'lober'];
+  const MEOWS = ['meow'];
+  function makeChat(rect, t0) {
+    const clock = (ms) => { const d = new Date(Date.now() - (performance.now() - ms)); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+    const pick = (a) => a[Math.floor(Math.random() * a.length)];
+    const msgs = [];
+    for (let i = 0; i < 6; i++) msgs.push({ name: pick(CHATTERS), text: pick(MEOWS), at: t0 - (6 - i) * 41000 });
+    const bots = CHATTERS.map((name) => ({ name, typing: false, until: 0, next: t0 + 600 + Math.random() * 6000, posts: true }));
+    function update(now) {
+      for (const b of bots) {
+        if (!b.typing && now > b.next) { b.typing = true; b.until = now + 700 + Math.random() * 2800; b.posts = Math.random() > 0.12; }
+        else if (b.typing && now > b.until) {
+          b.typing = false;
+          if (b.posts) msgs.push({ name: b.name, text: pick(MEOWS), at: now });
+          b.next = now + 1500 + Math.random() * 9000;
+        }
+      }
+      if (msgs.length > 200) msgs.splice(0, msgs.length - 200);
+    }
+    return {
+      title: 'MEOWSSENGER', kind: 'chat', rect, keyboard: true,
+      key(e) {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        if (!kbd.value.trim()) return;
+        msgs.push({ name: 'nicholas', text: pick(MEOWS), at: performance.now(), me: true });
+        kbd.value = '';
+        const now = performance.now();
+        bots.filter(() => Math.random() < 0.35).forEach((b) => { if (!b.typing) b.next = now + 300 + Math.random() * 1500; });
+      },
+      click() { kbd.focus(); },
+      draw(now) {
+        update(now);
+        const side = VP.w >= 60 ? 20 : 0;
+        const mainW = VP.w - side - (side ? 1 : 0);
+        put(1, 0, '#general  ·  ' + (CHATTERS.length + 1) + ' online  ·  topic: meow', 2);
+        put(0, 1, '─'.repeat(VP.w), 1);
+        const area = VP.h - 5, lines = [];
+        for (const m of msgs) {
+          const head = '[' + clock(m.at) + '] ' + m.name + ': ';
+          lines.push({ head, text: m.text, me: m.me });
+        }
+        const shown = lines.slice(-area);
+        shown.forEach((ln, i) => {
+          const y = 2 + area - shown.length + i;
+          put(1, y, ln.head.slice(0, mainW - 1), ln.me ? 3 : 2);
+          put(1 + ln.head.length, y, ln.text.slice(0, Math.max(0, mainW - ln.head.length - 1)), ln.me ? 3 : 2);
+        });
+        const typing = bots.filter((b) => b.typing).map((b) => b.name);
+        const dots = '.'.repeat(1 + Math.floor(now / 350) % 3);
+        let tline = '';
+        if (typing.length === 1) tline = typing[0] + ' is typing' + dots;
+        else if (typing.length === 2) tline = typing[0] + ' and ' + typing[1] + ' are typing' + dots;
+        else if (typing.length > 2) tline = 'several users are typing' + dots;
+        put(1, VP.h - 3, tline.slice(0, mainW - 2), 1);
+        put(0, VP.h - 2, '─'.repeat(mainW), 1);
+        const field = '> ' + kbd.value;
+        const vis = field.length > mainW - 14 ? '> …' + field.slice(-(mainW - 17)) : field;
+        put(1, VP.h - 1, vis, 3);
+        if (document.activeElement === kbd && Math.floor(now / 450) % 2) put(1 + vis.length, VP.h - 1, '█', 3);
+        put(mainW - 12, VP.h - 1, '[enter] send', 1);
+        if (document.activeElement !== kbd) put(Math.max(1, mainW - 33), VP.h - 1, '[click to type]', 1);
+        if (side) {
+          const x = mainW + 1;
+          for (let r = 0; r < VP.h; r++) put(x - 1, r, '│', 1);
+          put(x + 1, 0, 'ONLINE', 3);
+          ['nicholas'].concat(CHATTERS).forEach((n, i) => {
+            if (2 + i >= VP.h) return;
+            const b = bots.find((q) => q.name === n);
+            put(x + 1, 2 + i, (b && b.typing ? '✎ ' : '● ') + n + (n === 'nicholas' ? ' (you)' : ''), n === 'nicholas' ? 3 : 2);
+          });
+        }
+      }
+    };
+  }
+
+  // FISH.DAT
+  function makeFish(rect) {
+    return {
+      title: 'FISH.DAT', kind: 'fish', rect,
+      draw(now) {
+        const wig = Math.floor(now / 300) % 2;
+        put(Math.floor(VP.w / 2) - 6 + wig, Math.floor(VP.h / 2) - 2, "><(((°>", 3);
+        put(2, 1, 'a fish. fresh from the pond.', 2);
+        put(2, VP.h - 2, 'tip: someone in the corner looks hungry. drag this file to them.', 1);
+      }
+    };
+  }
+
+  // TRASH
+  function makeTrash(rect) {
+    let note = null;
+    return {
+      title: 'TRASH', rect,
+      click(lx, ly) {
+        if (!fileRestored && this.restore && ly === this.restore.y && lx >= this.restore.x && lx < this.restore.x + this.restore.w) {
+          fileRestored = true; note = 'very-important.txt was restored to the desktop.';
+        }
+      },
+      draw() {
+        if (!fileRestored) {
+          put(2, 1, 'NAME                       SIZE    DELETED', 1);
+          put(2, 2, '─'.repeat(Math.min(42, VP.w - 4)), 1);
+          put(2, 3, '▤ very-important.txt       2 KB    by the cat', 3);
+          const rb = '[ RESTORE ]';
+          put(2, VP.h - 2, rb, 3);
+          this.restore = { x: 2, y: VP.h - 2, w: rb.length };
+          this.ok = null;
+          return;
+        }
+        put(2, 1, note || 'The trash is empty.', 2);
+        if (note) put(2, 3, 'The trash is empty now.', 1);
+        const ok = '[  OK  ]';
+        put(Math.floor((VP.w - ok.length) / 2), VP.h - 2, ok, 3);
+        this.ok = { x: VP.x + Math.floor((VP.w - ok.length) / 2), y: VP.y + VP.h - 2, w: ok.length };
+        this.restore = null;
+      }
+    };
+  }
+
+  function makeVip(rect) {
+    const text = [
+      'VERY-IMPORTANT.TXT', '',
+      'if you are reading this, the cat threw this file away. it does that.', '',
+      'there is a hidden stash on this machine. to unlock it:', '',
+      '  1. open TERMEOWNAL', '  2. type:   nano stash.txt', '  3. follow the instructions', '',
+      'do NOT tell the cat.'
+    ];
+    return {
+      title: 'very-important.txt - Notepad', rect,
+      draw(now) {
+        let y = 1;
+        for (const line of text) {
+          if (!line) { y++; continue; }
+          put(2, y++, line.slice(0, VP.w - 4), line === 'VERY-IMPORTANT.TXT' || line.indexOf('nano') >= 0 ? 3 : 2);
+        }
+        if (Math.floor(now / 500) % 2) put(2, y, '█', 3);
+      }
+    };
+  }
+
+  // THE "VIRUS"
+  let crash = null;
+  const VIRUS = [
+    'C:\\CATOS> ram.exe /install /force', 'extracting 64GB.ram ...', 'replacing memory with yarn ...',
+    'deleting naps.sys ...', 'uploading tuna to unknown server ...', 'disabling purr protection ...',
+    'overwriting litterbox.cfg ...', 'injecting hairball.dll ...', 'ERROR ERROR ERROR', 'it was not ram.'
+  ];
+  function startVirus() {
+    const now = performance.now();
+    const wins = [];
+    for (let i = 0; i < 13; i++) {
+      const w = Math.min(44, cols - 4), h = Math.min(10, rows - 4);
+      wins.push({ x: Math.floor(hash(i * 3.3 + now) * Math.max(1, cols - w)), y: Math.floor(hash(i * 5.1 + now) * Math.max(1, rows - h - 1)), w, h, at: i * 210 });
+    }
+    crash = { t0: now, wins, bsod: false, lastChat: 1, skullT0: 0 };
+    flash(160);
+    kbd.blur();
+  }
+  const V = { cmd: 3000, skull: 9000 };
+  function corrupt(n) {
+    if (SAFE) return;
+    for (let i = 0; i < n; i++) {
+      const w = 3 + Math.floor(Math.random() * cols * 0.3), h = 1 + Math.floor(Math.random() * 3);
+      const x = Math.floor(Math.random() * cols), y = Math.floor(Math.random() * rows);
+      const ch = '█▓▒░#%01'[Math.floor(Math.random() * 8)];
+      for (let r = 0; r < h; r++) put(x, y + r, ch.repeat(w), Math.random() < 0.3 ? 2 : 1);
+    }
+  }
+  function drawCrash(now) {
+    const t = now - crash.t0;
+    fullVP();
+    if (t < V.cmd) {
+      drawDesktop(now);
+      wobble = 1.6 + t / V.cmd;
+      violence = t / V.cmd * 0.6;
+      corrupt(Math.floor(t / 400) + 2);
+      for (const w of crash.wins) {
+        if (t < w.at) continue;
+        box(w.x, w.y, w.w, w.h, 'C:\\CATOS\\ram.exe', 2);
+        const n = Math.floor((t - w.at) / 45);
+        for (let r = 0; r < w.h - 2; r++) {
+          const k = n - (w.h - 3) + r;
+          if (k < 0) continue;
+          let line = VIRUS[k % VIRUS.length];
+          if (k % 3 === 2) line = '0x' + Math.floor(hash(k + w.at) * 0xffffff).toString(16).padStart(6, '0') + '  ' + '█'.repeat(1 + Math.floor(hash(k) * 12));
+          put(w.x + 2, w.y + 1 + r, line.slice(0, w.w - 4), k % 5 === 4 ? 3 : 2);
+        }
+      }
+      return;
+    }
+    if (!crash.skullT0) { drawEyes(now, t - V.cmd); return; }
+    if (now - crash.skullT0 < V.skull - V.cmd) {
+      const tt = now - crash.skullT0;
+      wobble = 2.6;
+      violence = tt > 1900 ? 0.5 + clamp01((tt - 1900) / 4000) * 0.5 : 0.3;
+      const laughing = tt > 1900;
+      const phase = laughing ? (tt - 1900) * 0.016 : 0;
+      const chatter = laughing ? 0.5 + 0.5 * Math.cos(phase) : 1;
+      const d = 0.02 + 0.08 * chatter * chatter * (3 - 2 * chatter);
+      if (laughing) quake();
+      if (laughing && chatter < 0.08 && crash.lastChat >= 0.08) { flash(90 + violence * 60); crash.slam = now; }
+      crash.lastChat = chatter;
+      const S = rows * 0.47, cy = rows * 0.47;
+      const gl = !SAFE && hash(Math.floor(tt / 140)) > 0.93 ? (hash(Math.floor(tt / 140) + 5) - 0.5) * 8 : 0;
+      const cx = cols / 2 + gl;
+
+      // the background
+      const T = tt * 0.001;
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const x = c * 0.5, y = r;
+        const v = Math.sin(x * 0.07 + T * 0.4 + Math.sin(y * 0.09 + T * 0.7) * 1.6) + Math.sin(y * 0.13 + T * 1.1 + Math.sin(x * 0.05 - T * 0.3) * 1.8);
+        const edge = Math.max(Math.abs(c - cols / 2) / (cols / 2), Math.abs(r - cy) / (rows / 2));
+        const dens = v * 0.5 + edge * 0.6 - 0.35;
+        if (dens > 0.3 && hash(c * 7 + r * 3 + Math.floor(tt / 160)) < dens) put(c, r, dens > 0.75 ? ':' : '.', 1);
+      }
+      if (laughing) {
+        const beat = ((phase / (Math.PI * 2)) % 1), R = beat * Math.max(cols / 2, rows) * 1.2;
+        for (let a = 0; a < 220; a++) { const ang = (a / 220) * Math.PI * 2; put(cols / 2 + Math.cos(ang) * R, cy + Math.sin(ang) * R * 0.5, '·', beat < 0.5 ? 2 : 1); }
+      }
+      if (!SAFE && hash(Math.floor(tt / 120)) > 0.985) for (let i = 0; i < cols * rows * 0.05; i++) put(Math.floor(Math.random() * cols), Math.floor(Math.random() * rows), '░', 1);
+      if (laughing) corrupt(3 + Math.floor(violence * 6) + (crash.slam && now - crash.slam < 150 ? 10 : 0));
+      if (laughing) {
+        const N = Math.max(2, Math.floor(((V.skull - V.cmd - 1900 - 150) * 0.016) / (Math.PI * 2)) + 1);
+        const shown = Math.min(N, 1 + Math.floor(phase / (Math.PI * 2)));
+        for (let k = 0; k < shown; k++) {
+          const g = Math.pow(k / (N - 1), 1.7);
+          const maxSx = Math.max(2, Math.floor((cols * 0.96) / 11));
+          const sx = Math.max(1, Math.round(1.6 + g * (maxSx - 1.6)));
+          const sy = Math.max(1, Math.min(Math.floor((rows * 0.92) / 5), Math.round(sx * 0.55)));
+          const w = 11 * sx, h = 5 * sy;
+          const last = k === N - 1;
+          const x = last ? Math.floor((cols - w) / 2) : Math.floor(hash(k * 7.3 + 1) * Math.max(1, cols - w));
+          const y = last ? Math.floor((rows - h) / 2) : Math.floor(hash(k * 3.7 + 2) * Math.max(1, rows - h));
+          const newest = k === shown - 1;
+          for (let rr = 0; rr < 5; rr++) {
+            let line = '';
+            for (const ch of 'HA') line += FONT[ch][rr].split('').map((px) => (px === '█' ? (newest ? '▓' : '░') : ' ').repeat(sx)).join('') + ' '.repeat(sx);
+            for (let j = 0; j < sy; j++) put(x, y + rr * sy + j, line, newest ? 2 : 1);
+          }
+        }
+      }
+
+      // the virus
+      STABLE = true;
+      const FACES = [
+        [[[0, -0.95], [0.3, -0.86], [0.18, -0.52], [0, -0.56]], 0.95],
+        [[[0.3, -0.86], [0.48, -0.58], [0.34, -0.32], [0.18, -0.52]], 0.62],
+        [[[0, -0.56], [0.18, -0.52], [0.21, -0.22], [0, -0.26]], 0.82],
+        [[[0.18, -0.52], [0.34, -0.32], [0.36, -0.08], [0.21, -0.22]], 0.7],
+        [[[0.34, -0.32], [0.48, -0.58], [0.5, -0.16], [0.36, -0.08]], 0.42],
+        [[[0, -0.26], [0.21, -0.22], [0.36, -0.08], [0.08, -0.06], [0, -0.1]], 0.9],
+        [[[0.36, -0.08], [0.5, -0.16], [0.44, 0.16], [0.3, 0.3], [0.27, 0.14]], 0.5],
+        [[[0, -0.1], [0.08, -0.06], [0.27, 0.14], [0.3, 0.3], [0.19, 0.38], [0, 0.38]], 0.74]
+      ];
+      const JAW = [[[0, 0.44 + d], [0.19, 0.43 + d], [0.3, 0.32], [0.25, 0.58 + d], [0.08, 0.76 + d], [0, 0.8 + d]], 0.72];
+      const EYE = [[0.05, -0.09], [0.41, -0.06], [0.27, 0.21]];
+      const NOSE = [[0, 0.11], [0.055, 0.27], [0, 0.29]];
+      const inPoly = (pts, x, y) => {
+        let best = Infinity, dir = null;
+        for (let i = 0; i < pts.length; i++) {
+          const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % pts.length];
+          const ex = bx - ax, ey = by - ay, len = Math.hypot(ex, ey);
+          const side = ((y - ay) * ex - (x - ax) * ey) / len;
+          if (side < 0) return null;
+          if (side < best) { best = side; dir = [ex, ey]; }
+        }
+        return { edge: best, dir };
+      };
+      const edgeChar = (dir) => {
+        const dx = dir[0] * 2, dy = dir[1];
+        if (Math.abs(dy) < Math.abs(dx) * 0.35) return '─';
+        if (Math.abs(dx) < Math.abs(dy) * 0.35) return '│';
+        return (dx * dy > 0) ? '\\' : '/';
+      };
+      const scan = (Math.sin(tt * 0.004) * 0.5 + 0.5);
+      const brk = tt > 1400 && tt < 1900 ? Math.sin(((tt - 1400) / 500) * Math.PI) : 0;
+      const P = (c, r, ch, l) => {
+        if (brk > 0) put(c + Math.round((hash(c * 3.1 + r * 7.7) - 0.5) * brk * 16), r + Math.round((hash(c * 5.3 + r * 1.9) - 0.5) * brk * 7), hash(c * 1.3 + r * 9.1) < 0.5 ? '0' : '1', brk > 0.6 ? 3 : 2);
+        else put(c, r, ch, l);
+      };
+      const mx = mouse.inside ? (mouse.cx - cx) / (S * 2) : Math.sin(tt * 0.0011) * 0.4;
+      const my = mouse.inside ? (mouse.cy - cy) / S : Math.cos(tt * 0.0009) * 0.3;
+      const EC = [0.243, 0.02];
+      const pupil = (side) => {
+        const ex = EC[0] * side, dx = mx - ex, dy = my - EC[1], m = Math.hypot(dx, dy) || 1;
+        return [ex + (dx / m) * Math.min(0.065, m * 0.2), EC[1] + (dy / m) * Math.min(0.06, m * 0.2)];
+      };
+      const PL = pupil(-1), PR = pupil(1);
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const X = (c - cx) / (S * 2), Y = (r - cy) / S;
+        if (Math.abs(X) > 0.56 || Y < -1 || Y > 0.95) continue;
+        const ax = Math.abs(X), left = X < 0;
+        const h0 = hash(r * 97 + c * 13);
+        let hit = null, shade = 0, hole = false, jaw = false;
+        if (inPoly(EYE, ax, Y)) {
+          hole = true;
+          const pp = left ? PL : PR;
+          if (tt > 1300 && Math.hypot(X - pp[0], Y - pp[1]) < 0.032) { P(c, r, '█', 3); continue; }
+          const ey = -0.04 + scan * 0.2;
+          if (Math.abs(Y - ey) < 0.012) { if (tt > 1300) P(c, r, '═', 2); continue; }
+        } else if (inPoly(NOSE, ax, Y)) hole = true;
+        else {
+          for (const [pts, sh] of FACES) { const q = inPoly(pts, ax, Y); if (q) { hit = q; shade = sh; break; } }
+          if (!hit) { const q = inPoly(JAW[0], ax, Y); if (q) { hit = q; shade = JAW[1]; jaw = true; } }
+        }
+        if (!hit && !hole) {
+          if (ax < 0.19 && ((Y > 0.38 && Y < 0.43) || (Y > 0.43 + d && Y < 0.48 + d))) { if (tt > h0 * 1300) P(c, r, c % 2 ? '▌' : '│', 3); }
+          continue;
+        }
+        if (tt < h0 * 1300) { blank(c, r, 1, 1); if (tt > h0 * 500) put(c, r, '01'[Math.floor(Math.random() * 2)], 1); continue; }
+        if (hole) { blank(c, r, 1, 1); continue; }
+        const s = shade * (left ? 1 : 0.82);
+        if (hit.edge < (jaw ? 0.01 : 0.014) && ax > 0.015) { P(c, r, edgeChar(hit.dir), 3); continue; }
+        const stream = hash(c * 13 + Math.floor((r + tt * 0.006 * (jaw ? -1 : 1)) ) * 7);
+        if (brk > 0) blank(c, r, 1, 1);
+        if (stream < s * 0.85) P(c, r, stream < s * 0.3 ? '1' : '0', s > 0.7 ? 3 : s > 0.45 ? 2 : 1);
+        else if (brk === 0) blank(c, r, 1, 1);
+      }
+      if (tt > 2100) {
+        const SNIP = ['if (you.clicked) infect();', 'while (true) { laugh(); }', 'naps.delete(ALL);', 'memory = yarn;', 'ram.download(64);', 'cat.status = 404;', 'trust.level = 0;'];
+        const idx = Math.floor(tt / 1100), on = tt % 1100 < 700 && hash(idx) > 0.25;
+        if (on && hash(Math.floor(tt / 60) + idx) > 0.15) {
+          const txt = SNIP[idx % SNIP.length].slice(0, Math.floor(S * 2 * 0.55));
+          const row = Math.round(cy - S * 0.62), col = Math.round(cx - txt.length / 2);
+          blank(col - 1, row, txt.length + 2, 1);
+          put(col, row, txt, 3);
+        }
+      }
+      STABLE = false;
+      if (!SAFE && tt > V.skull - V.cmd - 450) {
+        const k = (tt - (V.skull - V.cmd - 450)) / 450;
+        for (let i = 0; i < cols * rows * k * 0.9; i++) put(Math.floor(Math.random() * cols), Math.floor(Math.random() * rows), '█▓▒░#@'[Math.floor(Math.random() * 6)], 1 + Math.floor(Math.random() * 3));
+        violence = 1;
+      }
+
+      return;
+    }
+    if (!crash.bsod) { crash.bsod = true; screenEl.classList.remove('quake'); screenEl.style.transform = ''; violence = 0; flash(120); }
+    wobble = 0.08;
+    const L = [
+      ['═══  CAT-OS  ═══', 'c'], ['', ''],
+      ['A fatal error has occurred:  DEFINITELY_VIRUS_IN_KERNEL  (0x0000CA75)', ''], ['', ''],
+      ['The RAM you downloaded was not RAM. Very unfortunate.', ''],
+      ['Your naps have not been saved.', ''], ['', ''],
+      ['*  Press any key to reboot.', ''],
+      ['*  Press it again and the cat will knock this monitor off the desk.', ''], ['', ''],
+      ['Press any key to continue ' + (Math.floor(now / 500) % 2 ? '_' : ' '), 'c']
+    ];
+    const x0 = Math.max(2, Math.floor(cols * 0.08)), y0 = Math.max(1, Math.floor((rows - L.length) / 2));
+    L.forEach(([s, a], i) => { const lines = []; let r = s; while (r.length > cols - 4) { lines.push(r.slice(0, cols - 4)); r = r.slice(cols - 4); } lines.push(r); lines.forEach((ln, j) => put(a === 'c' ? center(ln) : x0, y0 + i + j * 0, ln, 3)); });
+  }
+  function drawEyes(now, te) {
+    wobble = 1.2; violence = 0;
+    screenEl.classList.remove('quake');
+    const S = rows * 0.47, cx = cols / 2, cy = rows * 0.47;
+    const T = te * 0.001;
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const edge = Math.max(Math.abs(c - cx) / (cols / 2), Math.abs(r - cy) / (rows / 2));
+      const v = Math.sin(c * 0.035 + T * 0.4 + Math.sin(r * 0.09 + T * 0.7) * 1.6) + Math.sin(r * 0.13 + T * 1.1);
+      const dens = v * 0.5 + edge * 0.6 - 0.45;
+      if (dens > 0.3 && hash(c * 7 + r * 3 + Math.floor(te / 160)) < dens) put(c, r, '.', 1);
+    }
+    const lvl = te < 700 ? 0 : te < 1500 ? 1 : te < 2300 ? 2 : 3;
+    if (!lvl) return;
+    const mx = mouse.inside ? (mouse.cx - cx) / (S * 2) : Math.sin(te * 0.0011) * 0.4;
+    const my = mouse.inside ? (mouse.cy - cy) / S : Math.cos(te * 0.0009) * 0.3;
+    STABLE = true;
+    for (const side of [-1, 1]) {
+      const ex = 0.243 * side, dx = mx - ex, dy = my - 0.02, m = Math.hypot(dx, dy) || 1;
+      const px = ex + (dx / m) * Math.min(0.065, m * 0.2), py = 0.02 + (dy / m) * Math.min(0.06, m * 0.2);
+      for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+        const X = (c - cx) / (S * 2), Y = (r - cy) / S;
+        if (Math.hypot(X - px, Y - py) < 0.032) put(c, r, '█', lvl);
+      }
+    }
+    STABLE = false;
+    if (te > 4500 && Math.floor(te / 700) % 2) put(center('[ click ]'), rows - 3, '[ click ]', 1);
+  }
+  function endCrash() {
+    crash = null; app = null; violence = 0;
+    screenEl.classList.remove('quake'); screenEl.style.transform = '';
+    boot();
+  }
+
+  // LOOP, INPUT, LAYOUT
+  let t0 = 0, booted = false;
+  function frame(now) {
+    clear(); fullVP();
+    if (!powered) { render(now); if (!reduce.matches) requestAnimationFrame(frame); return; }
+    const t = now - t0;
+    if (crash) drawCrash(now);
+    else if (!booted && t < B.desk) drawBoot(t);
+    else {
+      if (!booted) { booted = true; deskT0 = now; }
+      drawDesktop(now);
+    }
+    render(now);
+    if (!reduce.matches) requestAnimationFrame(frame);
+  }
+  const redraw = () => { if (reduce.matches) frame(performance.now()); };
+
+  function cellAt(e) {
+    const b = screenEl.getBoundingClientRect();
+    const px = (e.clientX - b.left) * (W / b.width), py = (e.clientY - b.top) * (H / b.height);
+    return { c: Math.floor((px - ox) / cw), r: Math.floor((py - oy) / ch) };
+  }
+  screenEl.addEventListener('pointermove', (e) => { const p = cellAt(e); mouse.cx = p.c; mouse.cy = p.r; mouse.inside = true; });
+  screenEl.addEventListener('pointerleave', () => { mouse.inside = false; mouse.cx = mouse.cy = -99; });
+  screenEl.addEventListener('pointerdown', (e) => {
+    const p = cellAt(e); mouse.cx = p.c; mouse.cy = p.r; mouse.inside = true;
+    if (crash) {
+      if (crash.bsod) endCrash();
+      else if (!crash.skullT0 && performance.now() - crash.t0 >= V.cmd + 700) crash.skullT0 = performance.now();
+      return;
+    }
+    if (!booted) return;
+    if (app) {
+      const R = app.rect;
+      if (p.r === R.y && p.c >= R.x + R.w - 5 && p.c <= R.x + R.w - 2) { app = null; kbd.blur(); redraw(); return; }
+      if (app.ok && p.r === app.ok.y && p.c >= app.ok.x && p.c < app.ok.x + app.ok.w) { app = null; redraw(); return; }
+      if (p.c > R.x && p.c < R.x + R.w - 1 && p.r > R.y && p.r < R.y + R.h - 1) {
+        if (app.click) app.click(p.c - R.x - 1, p.r - R.y - 1);
+        return;
+      }
+    }
+    for (const ib of iconBoxes) if (p.c >= ib.x && p.c < ib.x + ib.w && p.r >= ib.y && p.r < ib.y + ib.h) {
+      if (ib.id === 'fish') { drag = { c: p.c, r: p.r, moved: false }; screenEl.setPointerCapture(e.pointerId); return; }
+      openApp(ib.id); redraw(); return;
+    }
+  });
+  screenEl.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const p = cellAt(e);
+    if (Math.abs(p.c - drag.c) + Math.abs(p.r - drag.r) > 1) drag.moved = true;
+  });
+  screenEl.addEventListener('pointerup', (e) => {
+    if (!drag) return;
+    const p = cellAt(e), d = drag; drag = null;
+    if (!d.moved) { openApp('fish'); redraw(); return; }
+    if (catBox && p.c >= catBox.x && p.c < catBox.x + catBox.w && p.r >= catBox.y && p.r < catBox.y + catBox.h) {
+      fishGiven = true; if (app && app.kind === 'fish') app = null;
+      feed = { t0: performance.now(), x: p.c, y: p.r };
+    }
+    redraw();
+  });
+
+  function layout() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const target = W < 500 ? 46 : W < 800 ? 80 : 118;
+    ctx.font = '100px ' + MONO;
+    const ratio = ctx.measureText('M').width / 100;
+    fs = Math.max(8, Math.floor(W / (target * ratio)));
+    ctx.font = fs + 'px ' + MONO;
+    cw = ctx.measureText('M').width; ch = Math.round(fs * 1.2);
+    cols = Math.floor(W / cw); rows = Math.floor(H / ch);
+    ox = (W - cols * cw) / 2; oy = (H - rows * ch) / 2;
+    chars = new Array(cols * rows).fill(' '); lum = new Array(cols * rows).fill(0);
+    chars2 = new Array(cols * rows).fill(' '); lum2 = new Array(cols * rows).fill(0);
+    ctx.fillStyle = '#050505'; ctx.fillRect(0, 0, W, H);
+    if (app) openApp(app.kind);
+  }
+  function boot() {
+    t0 = performance.now(); booted = false; app = null; crash = null; fileRestored = false; fishCaught = false; fishGiven = false; feed = null; drag = null;
+    screenEl.classList.remove('on'); void screenEl.offsetWidth; screenEl.classList.add('on');
+  }
+  function skip() { t0 = performance.now() - B.desk; booted = false; crash = null; screenEl.classList.remove('quake'); redraw(); }
+
+  document.getElementById('reboot').addEventListener('click', () => { if (!powered) return; if (reduce.matches) { skip(); return; } boot(); });
+  document.getElementById('skip').addEventListener('click', () => { if (powered) skip(); });
+  document.querySelectorAll('[data-app]').forEach((btn) => btn.addEventListener('click', () => { if (!powered) return; if (!booted) skip(); if (btn.dataset.app === 'vip' && !fileRestored) return; openApp(btn.dataset.app); redraw(); }));
+
+  kbd.addEventListener('keydown', (e) => { if (crash) return; if (app && app.key) { app.key(e); redraw(); } });
+  window.addEventListener('keydown', (e) => {
+    if (!crash) return;
+    if (crash.bsod) { e.preventDefault(); endCrash(); }
+    else if (!crash.skullT0 && performance.now() - crash.t0 >= V.cmd + 700) crash.skullT0 = performance.now();
+  });
+  kbd.addEventListener('input', redraw);
+  const ro = new ResizeObserver(() => { layout(); redraw(); });
+  const gate = document.getElementById('gate'), warn = document.getElementById('warn');
+  function powerOn(safe) {
+    SAFE = safe; powered = true;
+    screenEl.classList.toggle('safe', safe);
+    warn.hidden = true;
+    document.getElementById('reboot').disabled = false;
+    document.getElementById('skip').disabled = false;
+    if (reduce.matches) { screenEl.classList.remove('on'); skip(); } else boot();
+    screenEl.focus && screenEl.focus();
+  }
+  document.getElementById('power').addEventListener('click', () => { gate.hidden = true; warn.hidden = false; document.getElementById('proceed').focus(); });
+  document.getElementById('proceed').addEventListener('click', () => powerOn(false));
+  document.getElementById('calm').addEventListener('click', () => powerOn(true));
+  const start = () => {
+    layout();
+    ro.observe(screenEl);
+    screenEl.classList.remove('on');
+    requestAnimationFrame(frame);
+    if (location.hash === '#catos') { document.getElementById('catos').scrollIntoView({ block: 'center' }); document.getElementById('power').focus(); }
+  };
+  if (document.fonts && document.fonts.load) {
+    Promise.all([document.fonts.load('12px "JetBrains Mono"'), document.fonts.load('700 12px "Noto Sans JP"', 'ネコ')]).catch(() => {}).then(start);
+  } else start();
+}
+</script>
+</body>
+</html>
