@@ -77,12 +77,13 @@ button:disabled:hover{background:#000;color:#fff}
   <button type="button" id="reboot" disabled><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/></svg> REBOOT</button>
   <button type="button" id="skip" disabled>SKIP TO DESKTOP »</button>
   <span class="hint mono">CLICK AN ICON TO OPEN IT</span>
-  <input id="kbd" class="kbd" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Termeownal command line">
+  <input id="kbd" class="kbd" type="text" maxlength="500" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Termeownal command line">
   <div class="sr" aria-label="Open an app">
     <button type="button" data-app="pond">Open Pond</button>
     <button type="button" data-app="net">Open NekoNet</button>
     <button type="button" data-app="term">Open Termeownal</button>
     <button type="button" data-app="chat">Open Meowssenger</button>
+    <button type="button" data-app="mail">Open E-Meow</button>
     <button type="button" data-app="readme">Open Readme.txt</button>
     <button type="button" data-app="trash">Open Trash</button>
     <button type="button" data-app="vip">Open very-important.txt (after restoring it)</button>
@@ -154,6 +155,14 @@ button:disabled:hover{background:#000;color:#fff}
     }
   }
 
+  function styled(x, y, s, l, font, wave) {
+    for (let i = 0; i < s.length; i++) {
+      const gx = Math.round(x) + i, gy = Math.round(y);
+      if (gx < 0 || gx >= VP.w || gy < 0 || gy >= VP.h || s[i] === ' ') continue;
+      glyphs.push({ x: gx + VP.x, y: gy + VP.y, ch: s[i], l, font, wave: wave ? i : null });
+    }
+  }
+
   const SHADES = ['', '#5e5e5e', '#ababab', '#ffffff'];
   function render(now) {
     ctx.globalCompositeOperation = 'source-over';
@@ -194,11 +203,13 @@ button:disabled:hover{background:#000;color:#fff}
       ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
       ctx.fillStyle = '#fff'; for (let r = 0; r < rows; r++) ctx.fillText(rowS(r, 3), ox, oy + r * ch);
     }
-    ctx.font = '700 ' + Math.round(fs * 1.05) + 'px ' + JP;
+    const jpFont = '700 ' + Math.round(fs * 1.05) + 'px ' + JP;
     for (const g of glyphs) {
+      ctx.font = g.font === 'italic' ? 'italic ' + fs + 'px ' + MONO : g.font ? fs + 'px ' + MONO : jpFont;
       ctx.fillStyle = SHADES[g.l];
       if (g.glow) { ctx.shadowColor = '#fff'; ctx.shadowBlur = 10; }
-      ctx.fillText(g.ch, ox + shift[g.y] + g.x * cw, oy + g.y * ch - fs * 0.05);
+      const dy = g.wave != null ? Math.sin(now * 0.006 + g.wave * 0.9) * ch * 0.22 : g.font ? 0 : -fs * 0.05;
+      ctx.fillText(g.ch, ox + shift[g.y] + g.x * cw, oy + g.y * ch + dy);
       ctx.shadowBlur = 0;
     }
     if (!SAFE && now < flashUntil) { ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.85, (flashUntil - now) / 120) + ')'; ctx.fillRect(0, 0, W, H); }
@@ -304,12 +315,32 @@ button:disabled:hover{background:#000;color:#fff}
     { id: 'net', label: 'NEKONET', art: [' .-▒▒▒-. ', '(▒(─┼─)▒)', " '-▒▒▒-' "] },
     { id: 'term', label: 'TERMEOWNAL', art: [' ┌─────┐ ', ' │>_ =^│▒', ' └─────┘▒'] },
     { id: 'chat', label: 'MEOWSSENGER', art: [' .─────. ', ' │meow?│ ', " '─.───' "] },
+    { id: 'mail', label: 'E-MEOW', art: [' ┌─────┐ ', ' │╲ @ ╱│▒', ' └─────┘▒'] },
     { id: 'readme', label: 'README', art: ['  ┌──┐╮  ', '  │≡≡≡│▒ ', '  └───┘▒ '] },
     { id: 'trash', label: 'TRASH', art: ['  ═╤╤═   ', '  │▒▒│▒  ', '  └──┘▒  '] }
   ];
-  let iconBoxes = [], app = null, deskT0 = 0, fileRestored = false, fishCaught = false, fishGiven = false, drag = null, feed = null;
-  const FISH_ICON = { id: 'fish', label: 'FISH.DAT', art: ['         ', ' ><(((°> ', '         '] };
+  const REMOTE_APPS = ['net', 'term', 'chat', 'mail'];
   const VIP_ICON = { id: 'vip', label: 'VERY-IMP', art: ['  ┌──┐╮  ', '  │!!!│▒ ', '  └───┘▒ '] };
+  const ITEM_DEFS = {
+    fish: { name: 'fish', label: 'FISH.DAT', art: ['         ', ' ><(((°> ', '         '], flair: ['a fish. fresh from the pond.', 'someone in the corner looks hungry. drag this file to them.'] },
+    piece: { name: 'puzzle piece', label: 'PIECE.PZL', art: [' ┌─┐ ┌─┐ ', ' │ └─┘ │ ', ' └─┐ ┌─┘ '], flair: ['a puzzle piece. i wonder where the rest of it is?'] },
+    piece2: { name: 'puzzle piece', label: 'PIECE2.PZL', art: [' ┌─┘ └─┐ ', ' │ ┌─┐ │ ', ' └─┘ └─┘ '], flair: ['a puzzle piece. i wonder where the rest of it is?'] },
+    puzzle: { name: 'completed puzzle', label: 'PUZZLE.PZL', art: [' ┌──┬──┐ ', ' ├──┼──┤ ', ' └──┴──┘ '], flair: ['a completed puzzle. the complexity almost bested you.'] },
+    string: { name: 'dubious string', label: 'STRING.DAT', art: ['  ~~~~   ', ' ~    ~  ', '  ~~~~~@ '], flair: ['a dubious string.', 'it came from someone called the puzzler. that is all you know.'] },
+    illegal: { name: 'something illegal', label: 'ILLEGAL.???', art: [' ┌─────┐ ', ' │ ??? │▒', ' └─────┘▒'], flair: [] },
+    duster: { name: 'duster', label: 'DUSTER.DAT', art: ['  \\|||/  ', '   \\|/   ', '    │    '], flair: ['a duster. it is for dusting.', 'there is a cobweb in the corner. just saying.'] },
+    glove: { name: 'sock (glove)', label: 'GLOVE.SOK', art: [' ┌┬┬┬┐   ', ' │    │  ', ' └────┘  '], flair: ['a sock (glove).', 'not to be confused with a sock (sock). they are different.'] },
+    sock: { name: 'sock (sock)', label: 'SOCK.SOK', art: ['  ┌─┐    ', '  │ │    ', '  └──┘   '], flair: ['a sock (sock).', 'definitely not a glove.'] }
+  };
+  let iconBoxes = [], app = null, deskT0 = 0, fileRestored = false, fishCaught = false, drag = null, feed = null;
+  let items = [], remoteItems = [], fc = 0, remote = false, web = true, claimed = {}, bought = {}, mailRead = {};
+  let notices = [], noticeBtns = [], puddle = false, trans = null, thrown = null, lastTap = null, chat = null, webBox = null, logoutBox = null;
+  const has = (id) => items.includes(id);
+  const take = (id) => { const i = items.indexOf(id); if (i >= 0) items.splice(i, 1); };
+  function give(id, note) {
+    items.push(id);
+    notices.push({ title: 'ITEM RECEIVED', lines: ['you received: ' + ITEM_DEFS[id].name, note || 'it has been sent to your desktop.'] });
+  }
 
   function wallpaper(now, fade, faceFade) {
     const T = now * 0.001, ramp = ' .·:·. ', dense = '.:-=+*';
@@ -380,17 +411,23 @@ button:disabled:hover{background:#000;color:#fff}
     iconBoxes = [];
     const gap = rows >= 46 ? 6 : 5, x0 = 2, y0 = 1;
     const perCol = Math.max(1, Math.floor((rows - 3) / gap));
-    let list = ICONS.slice();
-    if (fileRestored) list.push(VIP_ICON);
-    if (fishCaught && !fishGiven) list.push(FISH_ICON);
+    let list;
+    if (remote) list = ICONS.filter((ic) => REMOTE_APPS.includes(ic.id)).concat(remoteItems.map((id) => Object.assign({ id, item: true }, ITEM_DEFS[id])));
+    else {
+      list = ICONS.slice();
+      if (fileRestored) list.push(VIP_ICON);
+      list = list.concat(items.map((id) => Object.assign({ id, item: true }, ITEM_DEFS[id])));
+    }
     list.forEach((ic, i) => {
       const x = x0 + Math.floor(i / perCol) * 13, y = y0 + (i % perCol) * gap;
-      if (ic.id === 'fish' && drag && drag.moved) { iconBoxes.push({ id: ic.id, x: x - 1, y, w: 12, h: 4 }); return; }
+      const box_ = { id: ic.id, item: !!ic.item, x: x - 1, y, w: 12, h: 4 };
+      iconBoxes.push(box_);
+      if (drag && drag.moved && drag.id === ic.id) return;
       const hover = mouse.cy >= y && mouse.cy <= y + 4 && mouse.cx >= x - 1 && mouse.cx <= x + 11;
+      const target = drag && drag.moved && hover;
       ic.art.forEach((ln, r) => put(x, y + r, ln, hover ? 3 : 2));
-      const lab = hover ? '▶' + ic.label + '◀' : ' ' + ic.label + ' ';
+      const lab = target ? '[' + ic.label + ']' : hover ? '▶' + ic.label + '◀' : ' ' + ic.label + ' ';
       put(Math.max(0, x + Math.floor((9 - lab.length) / 2)), y + 3, lab, hover ? 3 : 2);
-      iconBoxes.push({ id: ic.id, x: x - 1, y, w: 12, h: 4 });
     });
   }
 
@@ -399,10 +436,11 @@ button:disabled:hover{background:#000;color:#fff}
     blank(0, y, cols, 1);
     put(0, y, '▓'.repeat(cols), 1);
     const clock = new Date().toTimeString().slice(0, 5);
-    const left = ' [■ START] ║ CAT-OS 2000 ║ [ ' + state + ' ] ';
+    const left = ' [■ START] ║ ' + (remote ? (cols >= 80 ? 'gooper@192.183.1.30' : 'gooper') : 'CAT-OS 2000') + ' ║ [ ' + state + ' ] ';
     blank(0, y, left.length, 1); put(0, y, left, 2);
-    const right = ' ((·)) ' + clock + ' ';
+    const right = remote ? ' [ LOG OUT ] ║ ' + clock + ' ' : ' FC: ' + fc + ' ║ ((·)) ' + clock + ' ';
     blank(cols - right.length, y, right.length, 1); put(cols - right.length, y, right, 2);
+    logoutBox = remote ? { x: cols - right.length + 1, y, w: 13 } : null;
   }
 
   let catBox = null;
@@ -423,7 +461,7 @@ button:disabled:hover{background:#000;color:#fff}
         put(fx - 3, fy, '><(((°>', 3);
       }
       if (t >= 1300 && t < 2700) put(x - 7, y, Math.floor(t / 250) % 2 ? 'nom nom' : ' nom   ', 3);
-      if (t > 3000) feed = null;
+      if (t > 3000) { thrown = { t0: now, x: x + 3, y: y + 1 }; feed = null; }
       return;
     }
     put(x, y + 2, '( -.- )', 3);
@@ -436,23 +474,108 @@ button:disabled:hover{background:#000;color:#fff}
 
   function drawDesktop(now) {
     const td = now - deskT0;
-    wobble = 1;
     fullVP();
-    wallpaper(now, clamp01(td / 1500), clamp01((td - 1800) / 6000) ** 1.5);
-    sparkles(now);
-    drawIcons(now);
-    statusBar(now, app ? app.title : 'READY');
-    trayCat(now);
-    if (td < 2200) {
-      const s = 'W E L C O M E';
-      put(center(s), Math.floor(rows * 0.45), s, td < 1400 ? 3 : 2);
+    if (remote) {
+      // gooper's machine: no wallpaper, just faint dust drifting in the dark, and a cobweb
+      wobble = 0.5;
+      for (let i = 0; i < cols * rows * 0.012; i++) {
+        const x = (hash(i * 3.3) * cols + now * 0.0006 * (0.5 + hash(i))) % cols, y = (hash(i * 7.1) * rows + now * 0.0002 * hash(i * 2)) % (rows - 1);
+        if (hash(i + Math.floor(now / 900)) > 0.35) put(x, y, hash(i * 5) > 0.8 ? ':' : '.', 1);
+      }
+      if (web) {
+        const WEB = ['\\     |     /', ' \\  .-+-.  / ', "  \\/ \\|/ \\/  ", '---+--*--+---', "  /\\ /|\\ /\\  ", ' /  `-+-`  \\ ', '/     |     \\'];
+        const wx = cols - WEB[0].length - 1;
+        WEB.forEach((ln, i) => put(wx, i, ln, i % 3 === 0 ? 1 : 2));
+        webBox = { x: wx - 1, y: 0, w: WEB[0].length + 2, h: WEB.length + 1 };
+      } else webBox = null;
+      drawIcons(now);
+      statusBar(now, app ? app.title : 'READY');
+    } else {
+      wobble = 1;
+      wallpaper(now, clamp01(td / 1500), clamp01((td - 1800) / 6000) ** 1.5);
+      sparkles(now);
+      drawIcons(now);
+      statusBar(now, app ? app.title : 'READY');
+      trayCat(now);
+      if (td < 2200) {
+        const s = 'W E L C O M E';
+        put(center(s), Math.floor(rows * 0.45), s, td < 1400 ? 3 : 2);
+      }
+      if (thrown) {
+        // the cat flings the puzzle piece across the desktop
+        const k = clamp01((now - thrown.t0) / 800), e = k * k * (3 - 2 * k);
+        const tx = Math.floor(cols * 0.45), ty = Math.floor(rows * 0.5);
+        put(thrown.x + (tx - thrown.x) * e - 4, thrown.y + (ty - thrown.y) * e - Math.sin(k * Math.PI) * 6, '┌─┐ ┌─┐', 3);
+        if (k >= 1) { thrown = null; give('piece', 'the cat threw it at you. it has been sent to your desktop.'); }
+      }
     }
     if (app) drawWindow(now);
-    if (drag && drag.moved) { fullVP(); put(mouse.cx - 4, mouse.cy, '><(((°>', 3); put(mouse.cx - 4, mouse.cy + 1, 'FISH.DAT', 2); }
+    if (drag && drag.moved) {
+      fullVP();
+      const d = ITEM_DEFS[drag.id];
+      put(mouse.cx - 4, mouse.cy, d.art[1].trim(), 3);
+      put(mouse.cx - 4, mouse.cy + 1, d.label, 2);
+    }
+    drawNotice(now);
+  }
+
+  function drawNotice(now) {
+    noticeBtns = [];
+    if (!notices.length) return;
+    fullVP();
+    const n = notices[0];
+    const w = Math.min(cols - 4, Math.max(40, ...n.lines.map((l) => l.length + 6))), h = n.lines.length + 6;
+    const x = Math.floor((cols - w) / 2), y = Math.floor((rows - h) / 2) - 1;
+    for (let r = y + 1; r <= y + h; r++) put(x + w, r, '▒', 1);
+    put(x + 1, y + h, '▒'.repeat(w), 1);
+    box(x, y, w, h, n.title, 3, false);
+    n.lines.forEach((l, i) => {
+      const lv = i === 0 ? 3 : 2, m = l.match(/\{(\w+)\}/);
+      if (!m) { put(x + 3, y + 2 + i, l.slice(0, w - 6), lv); return; }
+      // a {word} in braces is drawn wavy
+      const before = l.slice(0, m.index), after = l.slice(m.index + m[0].length);
+      put(x + 3, y + 2 + i, before, lv);
+      styled(x + 3 + before.length, y + 2 + i, m[1], 3, 'mono', true);
+      put(x + 3 + before.length + m[1].length, y + 2 + i, after, lv);
+    });
+    const btns = (n.buttons || [{ label: 'OK' }]).map((b) => Object.assign({ text: '[  ' + b.label + '  ]' }, b));
+    const total = btns.reduce((a, b) => a + b.text.length, 0) + (btns.length - 1) * 3;
+    let bx = x + Math.floor((w - total) / 2);
+    for (const b of btns) {
+      put(bx, y + h - 2, b.text, 3);
+      noticeBtns.push({ x: bx, y: y + h - 2, w: b.text.length, fn: b.fn });
+      bx += b.text.length + 3;
+    }
+  }
+
+  // the "ssh" transition, both ways
+  const splash = () => { puddle = false; notices.push({ title: 'SPLASH', lines: ['you stepped in a puddle.', 'your sock (sock) is {drenched}.', '', 'should have forwarded that e-meow..'] }); };
+  function startTrans(dir, after) {
+    app = null; drag = null; kbd.blur();
+    if (reduce.matches) { remote = dir === 'out'; if (after) after(); redraw(); return; }
+    trans = { t0: performance.now(), dir, after, switched: false };
+  }
+  function drawTrans(now) {
+    const t = now - trans.t0, T = 2200;
+    if (t >= T / 2 && !trans.switched) { trans.switched = true; remote = trans.dir === 'out'; app = null; drag = null; }
+    if (t >= T) { const a = trans.after; trans = null; if (a) a(); return; }
+    const k = t < T / 2 ? t / (T / 2) : (T - t) / (T / 2);
+    fullVP();
+    for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+      const h = SAFE ? hash(c * 13 + r * 7) : Math.random();
+      if (h < k * 0.95) put(c, r, SAFE ? '░' : '█▓▒░:.'[Math.floor(Math.random() * 6)], k > 0.6 ? 2 : 1);
+    }
+    const first = t < T / 2;
+    const msg = trans.dir === 'out'
+      ? (first ? 'CONNECTING TO gooper@192.183.1.30' + '.'.repeat(1 + Math.floor(t / 200) % 3) : 'CONNECTED. welcome, gooper.')
+      : (first ? 'CONNECTION LOST' : 'RETURNING TO nicholas@cat-os');
+    const w = msg.length + 6, x = Math.floor((cols - w) / 2), y = Math.floor(rows / 2) - 1;
+    box(x, y, w, 3, '', 3);
+    put(x + 3, y + 1, msg, 3);
   }
 
   function windowRect(kind) {
-    if (kind === 'trash') { const w = Math.min(50, cols - 4), h = 9; return { x: Math.floor((cols - w) / 2), y: Math.floor((rows - h) / 2) - 1, w, h }; }
+    if (kind === 'trash' || ITEM_DEFS[kind]) { const w = Math.min(60, cols - 4), h = kind === 'trash' ? 9 : 13; return { x: Math.floor((cols - w) / 2), y: Math.floor((rows - h) / 2) - 1, w, h }; }
     const left = cols >= 70 ? 14 : 1;
     const w = Math.min(cols - left - 1, Math.max(40, Math.floor(cols * 0.8)));
     const h = Math.min(rows - 3, Math.max(14, Math.floor(rows * 0.86)));
@@ -471,11 +594,15 @@ button:disabled:hover{background:#000;color:#fff}
   }
   function openApp(kind, mode) {
     if (kind === 'close') { app = null; return; }
+    if (remote && !REMOTE_APPS.includes(kind) && !ITEM_DEFS[kind]) return;
     const rect = windowRect(kind);
     const now = performance.now();
-    if (kind === 'pond') app = makePond(rect, now);
-    else if (kind === 'chat') app = makeChat(rect, now);
-    else if (kind === 'fish') app = makeFish(rect, now);
+    if (ITEM_DEFS[kind]) app = makeItem(rect, kind);
+    else if (remote && kind === 'term') app = makeDenied(rect);
+    else if (remote && kind === 'net') app = makeNet(rect, now, 'auth');
+    else if (kind === 'pond') app = makePond(rect, now);
+    else if (kind === 'chat') app = makeChat(rect);
+    else if (kind === 'mail') app = makeMail(rect);
     else if (kind === 'net') app = makeNet(rect, now, mode);
     else if (kind === 'readme') app = makeReadme(rect, now);
     else if (kind === 'trash') app = makeTrash(rect, now);
@@ -512,7 +639,7 @@ button:disabled:hover{background:#000;color:#fff}
       title: 'POND.EXE', rect,
       click(lx, ly) {
         disturb(lx, ly, -200, 1);
-        if (!fishCaught) { fishCaught = true; this.toast = { text: 'you caught a fish!  it was added to your desktop.', until: performance.now() + 2800 }; }
+        if (!fishCaught && Math.random() < 0.25) { fishCaught = true; give('fish', 'you caught it with your bare hands. it has been sent to your desktop.'); }
       },
       draw(now) {
         const lx = mouse.cx - VP.x, ly = mouse.cy - VP.y;
@@ -555,12 +682,12 @@ button:disabled:hover{background:#000;color:#fff}
           if (deep > 0.35) { put(x, y, deep > 0.7 ? ':' : '.', 1); continue; }
           if (h > 22) put(x, y, '·', 1);
         }
-        const hint = 'drag across the liquid · click to splash';
-        put(Math.floor((C - hint.length) / 2), Rr, hint, 1);
-        if (this.toast && now < this.toast.until) {
-          const w = this.toast.text.length + 4, x = Math.floor((C - w) / 2), y = Math.floor(Rr / 2) - 1;
-          box(x, y, w, 3, '', 3); put(x + 2, y + 1, this.toast.text, 3);
+        if (!fishCaught) {
+          const fx = (now * 0.006) % (C + 10) - 5, fy = Math.floor(Rr * 0.62 + Math.sin(now * 0.0011) * 2);
+          if (hash(Math.floor(now / 1400)) > 0.3) put(fx, fy, '><>', 1);
         }
+        const hint = fishCaught ? 'drag across the liquid · click to splash' : 'click to splash · something is swimming down there...';
+        put(Math.floor((C - hint.length) / 2), Rr, hint, 1);
       }
     };
   }
@@ -568,14 +695,14 @@ button:disabled:hover{background:#000;color:#fff}
   // NEKONET.EXE
   const PROXIES = ['the shadow realm', 'under the bed', 'in the closet', 'behind the fridge', "window number 7", 'from a spatial rift', 'somewhere, probably...'];
   const ITEMS = [
-    { name: 'premium catnip (100% organic)', price: '12 FC', seller: '@gooper', rate: '*****' },
-    { name: 'laser dot, military grade, uncatchable', price: '40 FC', seller: '@zingus', rate: '*****' },
-    { name: 'cardboard box', price: '8 FC', seller: '@big_guy', rate: '****' },
-    { name: 'yarn balls (untraceable)', price: '5 FC', seller: '@tangler', rate: '****' },
-    { name: 'fish (maybe)', price: '22 FC', seller: '@fishman', rate: '*****', sold: true },
-    { name: 'meaning of life', price: '99 FC', seller: '@hello_world', rate: '*****' },
-    { name: 'something illegal', price: '1 FC', seller: '@federal_agent', rate: '***' },
-    { name: 'sock (sock)', price: '3 FC', seller: '@normal_user', rate: '**' }
+    { name: 'premium catnip (100% organic)', price: 12, seller: '@gooper', rate: '*****' },
+    { name: 'laser dot, military grade, uncatchable', price: 40, seller: '@zingus', rate: '*****' },
+    { name: 'cardboard box', price: 8, seller: '@big_guy', rate: '****' },
+    { name: 'puzzle piece (one of two)', trade: 'string', gives: 'piece2', seller: '@the_puzzler', rate: '?????' },
+    { name: 'fish (maybe)', price: 22, seller: '@fishman', rate: '*****', sold: true },
+    { name: 'meaning of life', price: 99, seller: '@hello_world', rate: '*****' },
+    { name: 'something illegal', trade: 'puzzle', gives: 'illegal', seller: '@federal_agent', rate: '***' },
+    { name: 'sock (sock)', price: 3, gives: 'sock', seller: '@normal_user', rate: '**' }
   ];
   function makeNet(rect, t0, mode) {
     let cart = 0, toast = null, rowsAt = [], dlBtn = null;
@@ -608,7 +735,7 @@ button:disabled:hover{background:#000;color:#fff}
       put(W_ - skip.length - 2, 2, skip, 1);
     }
     const ADDR = 'http://nyx7kpz3q2meowv4.neko/';
-    function connecting(t) {
+    function connecting(t, fail) {
       put(1, 0, 'NEKONET BROWSER  ·  incognito mode  ·  whiskers twitching', 2);
       put(0, 1, '─'.repeat(VP.w), 1);
       put(2, 3, '> establishing secret connection', 2);
@@ -619,12 +746,14 @@ button:disabled:hover{background:#000;color:#fff}
       for (let i = 0; i < n; i++) chain += '─> =^.^= ';
       if (n === PROXIES.length) chain += '─> ???';
       put(4, y, chain.slice(0, VP.w - 6), 2);
-      if (t > 3300) put(2, y + 2, '> CONNECTION SECURED (probably)', 3);
+      if (t > 3300) put(2, y + 2, fail ? '> AUTHENTICATION FAILED' : '> CONNECTION SECURED (probably)', 3);
+      if (fail && t > 3800) put(2, y + 4, 'whiskerprint not recognised. you are not gooper.', 2);
     }
     function market(now, t) {
       const W_ = VP.w;
       put(1, 0, '< > ⟳ │ ' + ADDR, 2);
-      put(W_ - 22, 0, 'CART: ' + cart + '  WALLET: 9 lives', 3);
+      const wal = 'CART: ' + cart + '  WALLET: ' + fc + ' FC';
+      put(W_ - wal.length - 1, 0, wal, 3);
       put(0, 1, '─'.repeat(W_), 1);
       const title = '░▒▓  THE  YARN  MARKET  ▓▒░';
       put(Math.floor((W_ - title.length) / 2), 3, title, 3);
@@ -633,8 +762,8 @@ button:disabled:hover{background:#000;color:#fff}
       const tick = '  !!  all sales final  ·  definitely safe  ·  do NOT tell the dog  ·  ship to any cardboard box  ·  your IP is hidden under the couch  ';
       const off = Math.floor(t / 90) % tick.length;
       put(0, 6, (tick.slice(off) + tick).slice(0, W_), 2);
-      const wide = W_ >= 64;
-      const head = wide ? pad('ITEM', W_ - 38) + pad('PRICE', 9) + pad('SELLER', 16) + 'RATING' : pad('ITEM', W_ - 12) + 'PRICE';
+      const wide = W_ >= 80;
+      const head = wide ? pad('ITEM', W_ - 47) + pad('PRICE', 19) + pad('SELLER', 16) + 'RATING' : pad('ITEM', W_ - 22) + 'PRICE';
       put(2, 8, head, 1);
       put(2, 9, '─'.repeat(W_ - 4), 1);
       rowsAt = [];
@@ -645,10 +774,10 @@ button:disabled:hover{background:#000;color:#fff}
         const hover = mouse.inside && ly === y && lx >= 1 && lx < W_ - 1;
         let name = it.name;
         if (hash(i * 9 + Math.floor(now / 140)) > 0.93) { const p = Math.floor(hash(i + now) * name.length); name = name.slice(0, p) + '▒' + name.slice(p + 1); }
-        const line = wide ? pad(name, W_ - 38) + pad(it.price, 9) + pad(it.seller, 16) + it.rate : pad(name.slice(0, W_ - 14), W_ - 12) + it.price;
+        const price = it.sold ? '[SOLD OUT]' : it.trade ? '1 ' + ITEM_DEFS[it.trade].name : it.price + ' FC';
+        const line = wide ? pad(name, W_ - 47) + pad(price, 19) + pad(it.seller, 16) + it.rate : pad(name.slice(0, W_ - 24), W_ - 22) + price;
         put(1, y, hover ? '▶' : ' ', 3);
         put(2, y, line, it.sold ? 1 : hover ? 3 : 2);
-        if (it.sold) put(Math.min(W_ - 12, 2 + Math.min(name.length, W_ - 40) + 1), y, '[SOLD OUT]', 2);
         rowsAt.push({ y, it });
       });
       const foot = 'NekoNet is a parody. Nothing here is real, especially the fish.';
@@ -668,8 +797,21 @@ button:disabled:hover{background:#000;color:#fff}
         }
         const row = rowsAt.find((r) => r.y === ly);
         if (!row) return;
-        if (row.it.sold) toast = { text: 'SOLD OUT. someone knocked it off the table.', until: performance.now() + 1800 };
-        else { cart++; toast = { text: 'ADDED TO CART. the seller will e-meow you.', until: performance.now() + 1600 }; }
+        const it = row.it, say_ = (text) => { toast = { text, until: performance.now() + 2200 }; };
+        if (it.sold) return say_('SOLD OUT. someone knocked it off the table.');
+        if (it.trade) {
+          if (!has(it.trade)) return say_(it.seller + ' only trades for 1 ' + ITEM_DEFS[it.trade].name + '. you have none.');
+          take(it.trade); it.sold = true; give(it.gives, 'traded with ' + it.seller + '. it has been sent to your desktop.');
+          return;
+        }
+        if (fc < it.price) return say_("you can't afford that. you have " + fc + ' FC.');
+        fc -= it.price;
+        if (it.gives === 'sock') {
+          it.sold = true; items.push('sock');
+          const wear = () => { take('sock'); if (app && app.kind === 'sock') app = null; puddle = true; };
+          notices.push({ title: 'ITEM RECEIVED', lines: ['you received: sock (sock)', 'bought from ' + it.seller + '. it has been sent to your desktop.', '', 'would you like to wear it?'], buttons: [{ label: 'yea', fn: wear }, { label: 'ok', fn: wear }] });
+        } else if (it.gives) { it.sold = true; give(it.gives, 'bought from ' + it.seller + '. it has been sent to your desktop.'); }
+        else { cart++; say_('ADDED TO CART. the seller will e-meow you.'); }
       },
       draw(now) {
         const t = now - t0;
@@ -677,6 +819,7 @@ button:disabled:hover{background:#000;color:#fff}
           if (t < 1400) { put(2, 2, '> redirecting to a totally safe website' + '.'.repeat(1 + Math.floor(t / 250) % 3), 2); return; }
           ramPage(now, t - 1400); return;
         }
+        if (mode === 'auth') { connecting(t, true); return; }
         if (t < 4200) connecting(t); else market(now, t - 4200);
       }
     };
@@ -747,6 +890,15 @@ button:disabled:hover{background:#000;color:#fff}
       laser() { laser = { x: 5, y: 3, vx: 31, vy: 17, until: performance.now() + 6000 }; say('a red dot appears. productivity is over for 6 seconds.', 2); },
       pond() { openApp('pond'); },
       nekonet() { openApp('net'); },
+      ssh(arg) {
+        const a = (arg || '').trim().toLowerCase();
+        if (!a) { say('usage: ssh user@host', 1); return; }
+        if (a !== 'gooper@192.183.1.30') { say('ssh: connect to ' + arg + ': connection refused. the cat is sitting on the router.', 2); return; }
+        if (!has('illegal')) { say('ssh: gooper@192.183.1.30: permission denied. you need something to get in. something... illegal.', 3); return; }
+        say('the illegal thing hums. the server lets you in.', 2);
+        say('connecting to gooper@192.183.1.30...', 3);
+        setTimeout(() => startTrans('out'), 800);
+      },
       sudo() { say('nicholas is not in the sudoers file. this incident will be reported to the cat.', 3); },
       rm(arg) { if (arg && arg.indexOf('-rf') >= 0) say('rm: permission denied. the cat already knocked everything off the table.', 3); else say('rm: refusing. it might be a nap spot.', 2); },
       ping(arg) { if ((arg || '').toLowerCase().indexOf('dog') === 0) say('PING dog: request timed out. (ignored, as expected)', 2); else say('PING ' + (arg || 'localhost') + ': meow from ' + (arg || 'localhost') + ' time=9ms', 2); },
@@ -843,6 +995,7 @@ button:disabled:hover{background:#000;color:#fff}
       'liquid, and the light bends through the ripples it makes.', '',
       'Tip: there is a terminal. It has secrets.', '',
       'Also: MEOWSSENGER. Say anything you like. It will come out as meow.', '',
+      'And check your E-MEOW. Most of it is junk. Not all of it.', '',
       'Made by Nicholas Best, 2026.  =^.^='
     ];
     return {
@@ -866,61 +1019,63 @@ button:disabled:hover{background:#000;color:#fff}
   }
 
   // MEOWSSENGER
+  // the chat lives outside the window, so it keeps going while closed and survives reopening
   const CHATTERS = ['gooper', 'goplars', 'zingus', 'fishman', 'federal_agent', 'big_guy', 'bnuuy', 'lober'];
   const MEOWS = ['meow'];
-  function makeChat(rect, t0) {
-    const clock = (ms) => { const d = new Date(Date.now() - (performance.now() - ms)); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
-    const pick = (a) => a[Math.floor(Math.random() * a.length)];
-    const msgs = [];
-    for (let i = 0; i < 6; i++) msgs.push({ name: pick(CHATTERS), text: pick(MEOWS), at: t0 - (6 - i) * 41000 });
-    const bots = CHATTERS.map((name) => ({ name, typing: false, until: 0, next: t0 + 600 + Math.random() * 6000, posts: true }));
-    function update(now) {
-      for (const b of bots) {
-        if (!b.typing && now > b.next) { b.typing = true; b.until = now + 700 + Math.random() * 2800; b.posts = Math.random() > 0.12; }
-        else if (b.typing && now > b.until) {
-          b.typing = false;
-          if (b.posts) msgs.push({ name: b.name, text: pick(MEOWS), at: now });
-          b.next = now + 1500 + Math.random() * 9000;
-        }
-      }
-      if (msgs.length > 200) msgs.splice(0, msgs.length - 200);
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  function chatTick(now) {
+    if (!chat) {
+      const msgs = [];
+      for (let i = 0; i < 6; i++) msgs.push({ name: pick(CHATTERS), text: pick(MEOWS), at: now - (6 - i) * 41000 });
+      chat = { msgs, bots: CHATTERS.map((name) => ({ name, typing: false, until: 0, next: now + 600 + Math.random() * 6000, posts: true })) };
     }
+    for (const b of chat.bots) {
+      if (remote && b.name === 'gooper') { b.typing = false; continue; }
+      if (!b.typing && now > b.next) { b.typing = true; b.until = now + 700 + Math.random() * 2800; b.posts = Math.random() > 0.12; }
+      else if (b.typing && now > b.until) {
+        b.typing = false;
+        if (b.posts) chat.msgs.push({ name: b.name, text: pick(MEOWS), at: now });
+        b.next = now + 1500 + Math.random() * 9000;
+      }
+    }
+    if (chat.msgs.length > 200) chat.msgs.splice(0, chat.msgs.length - 200);
+  }
+  function makeChat(rect) {
+    const clock = (ms) => { const d = new Date(Date.now() - (performance.now() - ms)); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
     return {
-      title: 'MEOWSSENGER', kind: 'chat', rect, keyboard: true,
+      title: 'MEOWSSENGER', rect, keyboard: true,
       key(e) {
         if (e.key !== 'Enter') return;
         e.preventDefault();
         if (!kbd.value.trim()) return;
-        msgs.push({ name: 'nicholas', text: pick(MEOWS), at: performance.now(), me: true });
-        kbd.value = '';
         const now = performance.now();
-        bots.filter(() => Math.random() < 0.35).forEach((b) => { if (!b.typing) b.next = now + 300 + Math.random() * 1500; });
+        chat.msgs.push({ name: remote ? 'gooper' : 'nicholas', text: pick(MEOWS), at: now });
+        kbd.value = '';
+        chat.bots.filter(() => Math.random() < 0.35).forEach((b) => { if (!b.typing) b.next = now + 300 + Math.random() * 1500; });
       },
       click() { keepTyping(); },
       draw(now) {
-        update(now);
-        const side = VP.w >= 60 ? 20 : 0;
+        if (!chat) chatTick(now);
+        const me = remote ? 'gooper' : 'nicholas';
+        const side = VP.w >= 60 ? 22 : 0;
         const mainW = VP.w - side - (side ? 1 : 0);
         put(1, 0, '#general  ·  ' + (CHATTERS.length + 1) + ' online  ·  topic: meow', 2);
         put(0, 1, '─'.repeat(VP.w), 1);
-        const area = VP.h - 5, lines = [];
-        for (const m of msgs) {
-          const head = '[' + clock(m.at) + '] ' + m.name + ': ';
-          lines.push({ head, text: m.text, me: m.me });
-        }
-        const shown = lines.slice(-area);
-        shown.forEach((ln, i) => {
-          const y = 2 + area - shown.length + i;
-          put(1, y, ln.head.slice(0, mainW - 1), ln.me ? 3 : 2);
-          put(1 + ln.head.length, y, ln.text.slice(0, Math.max(0, mainW - ln.head.length - 1)), ln.me ? 3 : 2);
+        const area = VP.h - 5;
+        const shown = chat.msgs.slice(-area);
+        shown.forEach((m, i) => {
+          const y = 2 + area - shown.length + i, head = '[' + clock(m.at) + '] ' + m.name + ': ', mine = m.name === me;
+          put(1, y, head.slice(0, mainW - 1), mine ? 3 : 2);
+          put(1 + head.length, y, m.text.slice(0, Math.max(0, mainW - head.length - 1)), mine ? 3 : 2);
         });
-        const typing = bots.filter((b) => b.typing).map((b) => b.name);
+        // on gooper's machine, someone called nicholas never stops typing
+        const typing = (remote ? ['nicholas'] : []).concat(chat.bots.filter((b) => b.typing).map((b) => b.name));
         const dots = '.'.repeat(1 + Math.floor(now / 350) % 3);
         let tline = '';
         if (typing.length === 1) tline = typing[0] + ' is typing' + dots;
         else if (typing.length === 2) tline = typing[0] + ' and ' + typing[1] + ' are typing' + dots;
-        else if (typing.length > 2) tline = 'several users are typing' + dots;
-        put(1, VP.h - 3, tline.slice(0, mainW - 2), 1);
+        else if (typing.length > 2) tline = (remote ? 'nicholas and others are typing' : 'several users are typing') + dots;
+        put(1, VP.h - 3, tline.slice(0, mainW - 2), remote ? 2 : 1);
         put(0, VP.h - 2, '─'.repeat(mainW), 1);
         const field = '> ' + kbd.value;
         const vis = field.length > mainW - 14 ? '> …' + field.slice(-(mainW - 17)) : field;
@@ -932,25 +1087,146 @@ button:disabled:hover{background:#000;color:#fff}
           const x = mainW + 1;
           for (let r = 0; r < VP.h; r++) put(x - 1, r, '│', 1);
           put(x + 1, 0, 'ONLINE', 3);
-          ['nicholas'].concat(CHATTERS).forEach((n, i) => {
+          const list = remote ? ['gooper', 'nicholas'].concat(CHATTERS.filter((n) => n !== 'gooper')) : ['nicholas'].concat(CHATTERS);
+          list.forEach((n, i) => {
             if (2 + i >= VP.h) return;
-            const b = bots.find((q) => q.name === n);
-            put(x + 1, 2 + i, (b && b.typing ? '✎ ' : '● ') + n + (n === 'nicholas' ? ' (you)' : ''), n === 'nicholas' ? 3 : 2);
+            const b = chat.bots.find((q) => q.name === n);
+            const tp = (b && b.typing && n !== me) || (remote && n === 'nicholas');
+            put(x + 1, 2 + i, (tp ? '✎ ' : '● ') + n + (n === me ? ' (you)' : ''), n === me ? 3 : 2);
           });
         }
       }
     };
   }
 
-  // FISH.DAT
-  function makeFish(rect) {
+  // ITEMS
+  function makeItem(rect, id) {
+    const d = ITEM_DEFS[id];
     return {
-      title: 'FISH.DAT', kind: 'fish', rect,
+      title: d.label + ' - Viewer', rect,
       draw(now) {
-        const wig = Math.floor(now / 300) % 2;
-        put(Math.floor(VP.w / 2) - 6 + wig, Math.floor(VP.h / 2) - 2, "><(((°>", 3);
-        put(2, 1, 'a fish. fresh from the pond.', 2);
-        put(2, VP.h - 2, 'tip: someone in the corner looks hungry. drag this file to them.', 1);
+        d.art.forEach((ln, i) => put(Math.floor((VP.w - 9) / 2), 1 + i, ln, 3));
+        let y = 5;
+        if (id === 'illegal') {
+          put(2, y, 'man this thing is ', 2);
+          styled(2 + 18, y, 'really illegal', 3, 'italic');
+          put(2 + 18 + 14, y, '.', 2);
+          put(2, y + 2, 'it has something written on it:', 2);
+          put(2, y + 3, 'ssh gooper@192.183.1.30', 3);
+          return;
+        }
+        for (const line of d.flair) {
+          let rest = line;
+          while (rest.length) {
+            let cut = rest.length <= VP.w - 4 ? rest.length : rest.lastIndexOf(' ', VP.w - 4);
+            if (cut <= 0) cut = VP.w - 4;
+            put(2, y++, rest.slice(0, cut), 2);
+            rest = rest.slice(cut).trimStart();
+          }
+        }
+      }
+    };
+  }
+
+  function makeDenied(rect) {
+    return {
+      title: 'TERMEOWNAL', rect,
+      draw(now) {
+        put(1, 0, 'gooper@192.183.1.30:~$ ', 3);
+        put(1, 1, 'termeownal: permission denied.', 3);
+        put(1, 2, 'you are not gooper. you do not have the permissions for that.', 2);
+        if (Math.floor(now / 450) % 2) put(1, 4, '█', 3);
+      }
+    };
+  }
+
+  // E-MEOW
+  const MAIL_HOME = [
+    { id: 'h1', from: 'prince_whiskers', addr: 'prince.whiskers@catnipia.meow', subj: 'URGENT BUSINESS PROPOSAL!!!', body: ['DEAR BELOVED FRIEND,', '', 'I AM PRINCE WHISKERS OF THE ROYAL HOUSE OF CATNIPIA. 40,000,000 FISHCOIN ARE TRAPPED INSIDE A CARDBOARD BOX AND I REQUIRE YOUR ASSISTANCE TO GET THEM OUT.', '', 'PLEASE SEND 1 FC AND YOUR FAVOURITE NAP SPOT. YOU WILL RECEIVE 50% OF THE FISHCOIN.', '', 'THIS IS NOT A SCAM.', '', 'PRINCE WHISKERS (REAL PRINCE)'] },
+    { id: 'h2', from: 'winner', addr: 'winner@prizes-4-u.meow', subj: 'CONGRATULATIONS!!! U R THE 1,000,000th VISITOR', body: ['you have been selected to receive a FREE laser pointer!!!', '', 'to claim your prize, simply reply with your name, address and the location of your treat stash.', '', 'offer expires in 10 minutes!!!', '', '(this offer is 100% real and definitely not a trap)'] },
+    { id: 'h3', from: 'the_puzzler', addr: 'the_puzzler@puzzles.meow', subj: 'a string?', body: ['hello,', '', 'do you know what this string is for?', 'maybe its for a {puzzle}!', 'maybe not... oh well!', '', 'the puzzler'], attach: 'string' },
+    { id: 'h4', from: 'aunt_mittens', addr: 'aunt.mittens@meowl.meow', subj: 'FW: FW: FW: FW: send this to 10 cats', body: ['if you do not forward this to 10 cats within 1 hour, you will step in something wet while wearing socks.', '', 'it happened to my cousin. it was cold.', '', 'send to 10 cats!!!!!!!!!!'] },
+    { id: 'h5', from: 'nekobank', addr: 'security@nekob4nk.meow', subj: 'your account has been suspended', body: ['dear valued customer,', '', 'we have detected unusual purring on your account.', 'to restore access, please type your password backwards into any chat window.', '', 'thank you,', 'nekobank security team (definitely)'] }
+  ];
+  const MAIL_GOOPER = [
+    { id: 'g1', from: 'normal_user', addr: 'normal_user@meow.net', subj: 'sock (glove)', body: ['hi,', '', "im giving you this sock (glove). i don't need it anymore.", 'do not mistake this for a sock (sock). they are different. i will not be elaborating.', '', 'normal user'], attach: 'glove' },
+    { id: 'g2', from: 'big_guy', addr: 'big_guy@meow.net', subj: 'lunch?', body: ['meow?'] },
+    { id: 'g3', from: 'fishman', addr: 'fishman@meow.net', subj: 'the market', body: ['have you seen the yarn market lately?', '22 FC for a fish. a FISH.', '', 'anyway. meow.'] },
+    { id: 'g4', from: 'nekobank', addr: 'security@nekob4nk.meow', subj: 'password changed', body: ['dear gooper,', '', "your password 'password' has been changed to 'password'.", '', "if you did not request this change, that's fine too.", '', 'nekobank security team (definitely)'] }
+  ];
+  function makeMail(rect) {
+    const box_ = remote ? MAIL_GOOPER : MAIL_HOME;
+    let sel = 0, rowsAt = [], claimAt = null;
+    return {
+      title: 'E-MEOW', rect,
+      click(lx, ly) {
+        const row = rowsAt.find((r) => ly === r.y && lx >= r.x0 && lx < r.x1);
+        if (row) { sel = row.i; return; }
+        if (claimAt && ly === claimAt.y && lx >= claimAt.x && lx < claimAt.x + claimAt.w) {
+          const m = box_[sel];
+          if (claimed[m.attach]) return;
+          claimed[m.attach] = true;
+          if (m.attach === 'glove') {
+            // taking the glove trips something on gooper's machine: the line is cut
+            startTrans('back', () => give('glove', 'the line was cut, but you held on to it. it has been sent to your desktop.'));
+          } else give(m.attach);
+        }
+      },
+      draw(now) {
+        mailRead[box_[sel].id] = true;
+        const unread = box_.filter((m) => !mailRead[m.id]).length;
+        put(1, 0, 'E-MEOW  ·  ' + (remote ? 'gooper' : 'nicholas') + '@meow.net  ·  inbox (' + unread + ' unread)', 2);
+        put(0, 1, '─'.repeat(VP.w), 1);
+        const wide = VP.w >= 74, listW = wide ? 34 : VP.w;
+        rowsAt = [];
+        box_.forEach((m, i) => {
+          const y = 2 + i;
+          const s = (mailRead[m.id] ? '  ' : '● ') + m.from.padEnd(16).slice(0, 16) + ' ' + m.subj;
+          put(1, y, (i === sel ? '▶' : ' ') + s.slice(0, listW - 3), i === sel ? 3 : mailRead[m.id] ? 1 : 2);
+          rowsAt.push({ i, y, x0: 0, x1: listW });
+        });
+        let x = 2, y = 2;
+        const w = (wide ? VP.w - listW - 3 : VP.w - 4);
+        if (wide) { for (let r = 2; r < VP.h; r++) put(listW, r, '│', 1); x = listW + 2; }
+        else { y = 3 + box_.length; put(0, y - 1, '─'.repeat(VP.w), 1); }
+        const m = box_[sel];
+        put(x, y, 'FROM:    ' + m.from + ' <' + m.addr + '>', 2);
+        put(x, y + 1, 'SUBJECT: ' + m.subj, 3);
+        put(x, y + 2, '─'.repeat(Math.min(w, 60)), 1);
+        y += 4;
+        for (const line of m.body) {
+          if (!line) { y++; continue; }
+          const wv = line.indexOf('{puzzle}');
+          if (wv >= 0) {
+            // the wavy word
+            const before = line.slice(0, wv), after = line.slice(wv + 8);
+            put(x, y, before, 2);
+            styled(x + before.length, y, 'puzzle', 3, 'mono', true);
+            put(x + before.length + 6, y, after, 2);
+            y++;
+            continue;
+          }
+          let rest = line;
+          while (rest.length) {
+            let cut = rest.length <= w ? rest.length : rest.lastIndexOf(' ', w);
+            if (cut <= 0) cut = w;
+            put(x, y++, rest.slice(0, cut), 2);
+            rest = rest.slice(cut).trimStart();
+          }
+        }
+        claimAt = null;
+        if (m.attach) {
+          y++;
+          put(x, y, '─ attachments ' + '─'.repeat(Math.max(0, Math.min(w, 60) - 14)), 1);
+          const name = '[+] ' + ITEM_DEFS[m.attach].name;
+          put(x, y + 1, name, 3);
+          if (claimed[m.attach]) put(x + name.length + 3, y + 1, '(claimed)', 1);
+          else {
+            const b = '[ CLAIM ]';
+            put(x + name.length + 3, y + 1, b, 3);
+            claimAt = { x: x + name.length + 3, y: y + 1, w: b.length };
+          }
+        }
       }
     };
   }
@@ -1261,7 +1537,9 @@ button:disabled:hover{background:#000;color:#fff}
     else if (!booted && t < B.desk) drawBoot(t);
     else {
       if (!booted) { booted = true; deskT0 = now; }
+      chatTick(now);
       drawDesktop(now);
+      if (trans) drawTrans(now);
     }
     render(now);
     if (!reduce.matches) requestAnimationFrame(frame);
@@ -1285,7 +1563,17 @@ button:disabled:hover{background:#000;color:#fff}
       else if (!crash.skullT0 && performance.now() - crash.t0 >= V.cmd + 700) crash.skullT0 = performance.now();
       return;
     }
-    if (!booted) return;
+    if (!booted || trans) return;
+    if (notices.length) {
+      const b = noticeBtns.find((q) => p.r === q.y && p.c >= q.x && p.c < q.x + q.w);
+      if (b) { notices.shift(); if (b.fn) b.fn(); redraw(); }
+      return;
+    }
+    if (puddle) {
+      splash();
+      redraw(); return;
+    }
+    if (logoutBox && p.r === logoutBox.y && p.c >= logoutBox.x && p.c < logoutBox.x + logoutBox.w) { startTrans('back'); redraw(); return; }
     if (app) {
       const R = app.rect;
       if (p.r === R.y && p.c >= R.x + R.w - 5 && p.c <= R.x + R.w - 2) { app = null; kbd.blur(); redraw(); return; }
@@ -1296,7 +1584,7 @@ button:disabled:hover{background:#000;color:#fff}
       }
     }
     for (const ib of iconBoxes) if (p.c >= ib.x && p.c < ib.x + ib.w && p.r >= ib.y && p.r < ib.y + ib.h) {
-      if (ib.id === 'fish') { drag = { c: p.c, r: p.r, moved: false }; screenEl.setPointerCapture(e.pointerId); return; }
+      if (ib.item) { drag = { id: ib.id, c: p.c, r: p.r, moved: false }; screenEl.setPointerCapture(e.pointerId); return; }
       openApp(ib.id); redraw(); return;
     }
   });
@@ -1307,11 +1595,29 @@ button:disabled:hover{background:#000;color:#fff}
   });
   screenEl.addEventListener('pointerup', (e) => {
     if (!drag) return;
-    const p = cellAt(e), d = drag; drag = null;
-    if (!d.moved) { openApp('fish'); redraw(); return; }
-    if (catBox && p.c >= catBox.x && p.c < catBox.x + catBox.w && p.r >= catBox.y && p.r < catBox.y + catBox.h) {
-      fishGiven = true; if (app && app.kind === 'fish') app = null;
-      feed = { t0: performance.now(), x: p.c, y: p.r };
+    const p = cellAt(e), d = drag, now = performance.now(); drag = null;
+    const hit = (b) => b && p.c >= b.x && p.c < b.x + b.w && p.r >= b.y && p.r < b.y + b.h;
+    if (!d.moved) {
+      // items open on a double click
+      if (lastTap && lastTap.id === d.id && now - lastTap.t < 450) { lastTap = null; openApp(d.id); }
+      else lastTap = { id: d.id, t: now };
+      redraw(); return;
+    }
+    const onto = iconBoxes.find((b) => b.item && b.id !== d.id && hit(b));
+    if (remote) {
+      if (d.id === 'duster' && hit(webBox)) {
+        web = false; remoteItems.splice(remoteItems.indexOf('duster'), 1); fc += 3;
+        if (app && app.kind === 'duster') app = null;
+        notices.push({ title: 'DUSTING COMPLETE', lines: ['found 3 FC while dusting.', 'the duster crumbled to dust. it gave everything.'] });
+      }
+    } else if (d.id === 'fish' && hit(catBox)) {
+      take('fish'); if (app && app.kind === 'fish') app = null;
+      if (reduce.matches) give('piece', 'the cat threw it at you. it has been sent to your desktop.');
+      else feed = { t0: now, x: p.c, y: p.r };
+    } else if (onto && ((d.id === 'piece' && onto.id === 'piece2') || (d.id === 'piece2' && onto.id === 'piece'))) {
+      take('piece'); take('piece2');
+      if (app && ITEM_DEFS[app.kind] && app.kind.indexOf('piece') === 0) app = null;
+      give('puzzle', 'the pieces fit together. it has been sent to your desktop.');
     }
     redraw();
   });
@@ -1335,14 +1641,20 @@ button:disabled:hover{background:#000;color:#fff}
     if (app) openApp(app.kind);
   }
   function boot() {
-    t0 = performance.now(); booted = false; app = null; crash = null; fileRestored = false; fishCaught = false; fishGiven = false; feed = null; drag = null;
+    t0 = performance.now(); booted = false; app = null; crash = null; resetGame();
     screenEl.classList.remove('on'); void screenEl.offsetWidth; screenEl.classList.add('on');
+  }
+  function resetGame() {
+    fileRestored = false; fishCaught = false; feed = null; drag = null; thrown = null; lastTap = null;
+    items = []; remoteItems = ['duster']; fc = 0; remote = false; web = true; claimed = {}; mailRead = {};
+    notices = []; puddle = false; trans = null; chat = null;
+    ITEMS.forEach((it) => { it.sold = it.name === 'fish (maybe)'; });
   }
   function skip() { t0 = performance.now() - B.desk; booted = false; crash = null; screenEl.classList.remove('quake'); redraw(); }
 
-  document.getElementById('reboot').addEventListener('click', () => { if (!powered) return; if (reduce.matches) { skip(); return; } boot(); });
+  document.getElementById('reboot').addEventListener('click', () => { if (!powered) return; if (reduce.matches) { resetGame(); skip(); return; } boot(); });
   document.getElementById('skip').addEventListener('click', () => { if (powered) skip(); });
-  document.querySelectorAll('[data-app]').forEach((btn) => btn.addEventListener('click', () => { if (!powered) return; if (!booted) skip(); if (btn.dataset.app === 'vip' && !fileRestored) return; openApp(btn.dataset.app); redraw(); }));
+  document.querySelectorAll('[data-app]').forEach((btn) => btn.addEventListener('click', () => { if (!powered) return; if (!booted) skip(); if (btn.dataset.app === 'vip' && !fileRestored) return; if (trans || notices.length) return; if (puddle) { splash(); redraw(); return; } openApp(btn.dataset.app); redraw(); }));
 
   kbd.addEventListener('keydown', (e) => { if (crash) return; if (app && app.key) { app.key(e); redraw(); } });
   window.addEventListener('keydown', (e) => {
